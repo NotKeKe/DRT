@@ -1,4 +1,6 @@
-﻿[![Join the Discord](https://img.shields.io/discord/1487928162636533871?label=Join%20the%20Discord&logo=discord&color=5865F2&logoColor=white)](https://discord.gg/R5NdTVRDpb)
+﻿<!-- [![Join the Discord](https://img.shields.io/discord/1487928162636533871?label=Join%20the%20Discord&logo=discord&color=5865F2&logoColor=white)](https://discord.gg/R5NdTVRDpb) -->
+
+> [!WARNING] This is NOT the official DRT so if you download the mod from this repo, please DO NOT report any bugs to upstream.
 
 # DungeonRunTracker [DRT]
 
@@ -22,7 +24,7 @@ A Hypixel SkyBlock Fabric mod that tracks Catacombs and Kuudra runs, chest loot,
 - **Themes** for the DRT window, with discovery of user-added theme files
 - **Statistics Sharing** uploads DRT-captured runs and chests to Vyriv services when enabled
 - **First-run setup** covers faction, profit options, Fancy Menu, Croesus overlay, and sharing preferences
-- **Bug reports** from chat links via `/drt debug` helpers
+<!-- - **Bug reports** from chat links via `/drt debug` helpers -->
 
 ## Commands
 
@@ -39,7 +41,7 @@ A Hypixel SkyBlock Fabric mod that tracks Catacombs and Kuudra runs, chest loot,
 
 Click the chat warning's confirmation link or repeat the import command within 60 seconds.
 
-When DRT reports a tracking issue in chat, its links use `/drt debug` commands to open or export the bug report.
+<!-- When DRT reports a tracking issue in chat, its links use `/drt debug` commands to open or export the bug report. -->
 
 The HUD is hidden while chat is open. In the player inventory it is drawn above the inventory background, and its shortcuts are clickable: click `DRT` to cycle visibility modes, click the floor to cycle floors, and click profit to open Loot.
 
@@ -60,4 +62,6 @@ The HUD is hidden while chat is open. In the player inventory it is drawn above 
 
 ## Bug reports
 
-Report issues in Discord with the Minecraft version, DRT jar name, and the `/drt debug` export when DRT posts a tracking report link.
+<!-- Report issues in Discord with the Minecraft version, DRT jar name, and the `/drt debug` export when DRT posts a tracking report link. -->
+Report issues in [GitHub Issue](https://github.com/NotKeKe/DRT/issues).
+DO NOT use `/drt debug`
