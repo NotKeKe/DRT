@@ -105,8 +105,9 @@ DrtScreen / DungeonRunTrackerFeature。
   編輯器預覽用 `ThemePreview` / `ThemePreviewDraw`（只記錄/繪製，不應碰持久資料）。
 - `DrtTheme.parse` 會先濾掉 JSON 註解樣式的 `#` 行，解析顏色；`profit.positive` 與
   `profit.negative` 對比不足或 alpha 太低時會被移除，維持可讀性。
-- `ThemeDiscovery` 掃描 immediate children；`ThemeEditSession` / `ThemePreview` / `ThemePickerTextureCache` 等
-  有測試。`DrtTheme` 載入失敗退回 default 並留 diagnostic。
+- `ThemeDiscovery` 掃描 immediate children；大小寫同名衝突先以 case-insensitive、再以 case-sensitive
+  的自然順序挑穩定的顯示名稱，不依賴檔案系統列舉順序。`ThemeEditSession` / `ThemePreview` /
+  `ThemePickerTextureCache` 等有測試。`DrtTheme` 載入失敗退回 default 並留 diagnostic。
 
 ## Cosmetics
 

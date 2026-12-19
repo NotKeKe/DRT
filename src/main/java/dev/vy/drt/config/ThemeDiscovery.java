@@ -24,7 +24,7 @@ public final class ThemeDiscovery {
 			entries.filter(path -> Files.isDirectory(path) || supportedFile(path))
 				.map(ThemeDiscovery::displayName)
 				.filter(name -> !name.isBlank())
-				.sorted(String.CASE_INSENSITIVE_ORDER)
+				.sorted(String.CASE_INSENSITIVE_ORDER.thenComparing(Comparator.naturalOrder()))
 				.forEach(name -> names.putIfAbsent(name.toLowerCase(Locale.ROOT), name));
 		}
 		List<String> result = new ArrayList<>(names.values());

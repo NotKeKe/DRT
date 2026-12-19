@@ -30,4 +30,14 @@ class ThemeDiscoveryTest {
 
 		assertEquals(List.of("Default", "Amethyst", "Midnight"), ThemeDiscovery.discover(themes));
 	}
+
+	@Test
+	void duplicateNamesUseOneStableDisplayNameRegardlessOfFileOrder() throws Exception {
+		Path themes = temporaryDirectory.resolve("themes");
+		Files.createDirectories(themes);
+		Files.writeString(themes.resolve("midnight.theme"), "future");
+		Files.writeString(themes.resolve("Midnight.json"), "{}");
+
+		assertEquals(List.of("Default", "Midnight"), ThemeDiscovery.discover(themes));
+	}
 }
