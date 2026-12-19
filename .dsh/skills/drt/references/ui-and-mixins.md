@@ -57,6 +57,17 @@ DrtScreen / DungeonRunTrackerFeature。
   logical 座標。theme preview 時 `DrtScreen` 只負責 render，不接事件（`DrtThemeEditorScreen` 控制）。
 - 風格：純色 constants 很多，但新增可主題化的角色請用 `DrtTheme.color(role, fallback)`。
 
+### Loot 摘要列
+
+- Loot 分頁的 `drawHeader` 目前等分五欄：`Total Cost`、`Total Value`、`Total Profit`、`ROI`、
+  `Profit/hr`（最右）。前四欄由 `filterSelection()` 加總 visible realised records；
+  `Profit/hr` 由 `LootProfitRate.summarize(tabRunEntries)` 計算。
+- `Profit/hr` 以 linked `DungeonRunCompletionRecord` 的 `RunHistoryLinks.runTime` 為分母：
+  同一 run 的多個 purchased chests 利潤相加、run time 只算一次；offer-only、未連結或
+  沒有可用 time 的 run 不進分子／分母，partial timing 會用橘色顯示並在 tooltip 註明
+  `timed/total` runs。完全沒有可用時間顯示 `N/A`；利潤資料不完整顯示 `Incomplete`。
+  新 UI 欄位要同步滑鼠 hover target 寬度（五欄時 ROI 只佔 `colW`，最後一欄佔剩餘寬度）。
+
 ## HUD overlay
 
 - `DungeonRunTrackerFeature.extractRenderState(...)` 是 HUD 文字/提示的繪製入口（由 `DrtClient`

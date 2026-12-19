@@ -24,6 +24,7 @@ import dev.vy.drt.config.DungeonRunRecord;
 import dev.vy.drt.history.RunHistoryLinks;
 import dev.vy.drt.history.FloorRunNumbering;
 import dev.vy.drt.history.LootHistoryProjection;
+import dev.vy.drt.history.LootProfitRate;
 import dev.vy.drt.history.RunsDashboardData;
 import dev.vy.drt.history.RunScore;
 import dev.vy.drt.history.CroesusApiRecovery;
@@ -3034,10 +3035,11 @@ public class DrtScreen extends Screen {
 		long cost = sel.totalCostCoins();
 		long value = sel.totalValueCoins();
 		long profit = sel.totalProfitCoins();
+		LootProfitRate.Summary hourly = LootProfitRate.summarize(tabRunEntries);
 		DungeonRunRecord selected = selectedPurchasedRecord();
 		boolean incomplete = selected != null && selected.hasIncompleteKnownValue() && sel.records().size() == 1;
 
-		int colW = w / 4;
+		int colW = w / 5;
 		drawHeaderStat(g, x, headerY, colW, "Total Cost", formatCoins(cost), 0xFFFFCC00);
 		drawHeaderStat(g, x + colW, headerY, colW, "Total Value", formatCoins(value), incomplete ? 0xFFFFB45C : 0xFF8BCF9A);
 		drawHeaderStat(g, x + colW * 2, headerY, colW, "Total Profit",
@@ -3046,7 +3048,30 @@ public class DrtScreen extends Screen {
 
 		String roiStr = incomplete ? "N/A" : (cost > 0) ? String.format(Locale.ROOT, "%+.1f%%", (profit / (double) cost) * 100D) : "N/A";
 		drawHeaderStat(g, x + colW * 3, headerY, colW, "ROI", roiStr, incomplete ? 0xFFFFB45C : profitColor(profit));
-		for (int i = 1; i < 4; i++) {
+		String hourlyText;
+		int hourlyColor;
+		String hourlyTooltip;
+		if (!hourly.available()) {
+			hourlyText = "N/A";
+			hourlyColor = 0xFFFFB45C;
+			hourlyTooltip = hourly.totalRuns() == 0
+				? "Profit per hour: no realised loot in this view"
+				: "Profit per hour unavailable: no run in this view has a usable recorded time";
+		} else if (!hourly.profitComplete()) {
+			hourlyText = "Incomplete";
+			hourlyColor = 0xFFFFB45C;
+			hourlyTooltip = "Profit per hour stays incomplete until every timed run has fully priced loot";
+		} else {
+			hourlyText = formatSigned(hourly.coinsPerHour());
+			hourlyColor = hourly.partialTiming() ? 0xFFFFB45C : profitColor(hourly.coinsPerHour());
+			hourlyTooltip = "Profit per hour: " + formatExactCoins(hourly.coinsPerHour()) + "/hr"
+				+ (hourly.partialTiming()
+					? " (based on " + hourly.timedRuns() + " of " + hourly.totalRuns() + " runs with recorded time)"
+					: "");
+		}
+		int hourlyX = x + colW * 4;
+		drawHeaderStat(g, hourlyX, headerY, w - colW * 4, "Profit/hr", hourlyText, hourlyColor);
+		for (int i = 1; i < 5; i++) {
 			int separatorX = x + colW * i;
 			RoundedUiRenderer.line(g, separatorX, headerY + 6, separatorX, headerY + HEADER_H - 6, 1.0F, dev.vy.drt.config.DrtTheme.color("separator", 0x442D2D50));
 		}
@@ -3055,7 +3080,8 @@ public class DrtScreen extends Screen {
 			incomplete ? "Known value only. One or more items still have no sell price." : "Exact value: " + formatExactCoins(value)));
 		hoverTargets.add(new HoverTarget(x + colW * 2, headerY, colW, HEADER_H,
 			incomplete ? "Profit stays incomplete until every item has a known price." : "Exact profit: " + formatExactCoins(profit)));
-		hoverTargets.add(new HoverTarget(x + colW * 3, headerY, w - colW * 3, HEADER_H, "Return on investment: profit divided by total cost"));
+		hoverTargets.add(new HoverTarget(x + colW * 3, headerY, colW, HEADER_H, "Return on investment: profit divided by total cost"));
+		hoverTargets.add(new HoverTarget(hourlyX, headerY, w - colW * 4, HEADER_H, hourlyTooltip));
 	}
 
 	private void drawHeaderStat(GuiGraphicsExtractor g, int x, int y, int w, String label, String value, int valueColor) {
