@@ -6,7 +6,7 @@ description: "DungeonRunTracker (DRT) 專案開發指南。Use when working in t
 # DungeonRunTracker（DRT）專案 skill
 
 完整專案工作地圖。`AGENTS.md` 只留入口與紅線，細節在 `references/`。
-以下相對路徑以本檔所在目錄（`.dsh/skills/drt/`）為基準。
+以下相對路徑以本檔所在目錄（`.agents/skills/drt/`）為基準。
 
 文件基準：`master` / `c2c014a`（2026-12-19）。**程式碼與測試是最終事實來源**；
 若本 skill 與 repo 現況不一致，以 repo 為準並回頭更新本 skill。

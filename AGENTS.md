@@ -1,12 +1,12 @@
 # AGENTS.md — DungeonRunTracker (DRT)
 
-這個 repo 的完整開發指南是 **DSH project skill `drt`**：
+這個 repo 的完整開發指南是 **project skill `drt`**：
 
-- 主檔：`.dsh/skills/drt/SKILL.md`
-- 參考檔：`.dsh/skills/drt/references/`（依需要再讀）
+- 主檔：`.agents/skills/drt/SKILL.md`
+- 參考檔：`.agents/skills/drt/references/`（依需要再讀）
 
 **動工前先載入這個 skill。** DSH 環境用 `skill({ name: "drt" })`；若你的工具沒有 skill 機制，
-或 skill 目錄沒有列出它，直接讀 `.dsh/skills/drt/SKILL.md`，再依主檔的導覽表讀相關參考檔。
+或 skill 目錄沒有列出它，直接讀 `.agents/skills/drt/SKILL.md`，再依主檔的導覽表讀相關參考檔。
 不要把完整指南再複製回這個檔案。
 
 ## 不要對上游提交 PR

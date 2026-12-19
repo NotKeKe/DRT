@@ -126,5 +126,7 @@
   請在同一次修改中更新對應的 `SKILL.md` 或 reference。
 - 不要把所有內容再複製回 `AGENTS.md`；`AGENTS.md` 只應該是指向此 skill 的短入口 +
   最高優先級的紅線。
-- 在 DSH 中，project skill 的搜尋根是 `<git root>/.dsh/skills/<name>/SKILL.md`
-  （`.agents/skills` 是次優先的另一個根）。此 skill 的名稱是 `drt`。
+- 本 repo 的 project skill 放在 `<git root>/.agents/skills/<name>/SKILL.md`，讓不同 agent
+  平台共用同一個入口。在 DSH 中 `.dsh/skills` 是較高優先的搜尋根，`.agents/skills` 也是
+  支援的搜尋根；此工作區的 `.dsh/skills/drt` 以 junction 指向 repo 的 `.agents/skills/drt`
+  以維持載入。此 skill 的名稱是 `drt`。

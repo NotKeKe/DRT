@@ -41,7 +41,7 @@ DRT/
 ├─ src/test/resources/replay/<name>/ 35 個 replay fixture（events.jsonl、expected.json、manifest.json）
 ├─ assets/                           README 用的展示截圖
 ├─ AGENTS.md                         入口與紅線（指向這個 skill）
-└─ .dsh/skills/drt/                  這個 skill（SKILL.md + references/）
+└─ .agents/skills/drt/               這個 skill（SKILL.md + references/）
 ```
 
 `src/main` 與 `src/client` 由 Loom 的 `splitEnvironmentSourceSets()` 分開。
