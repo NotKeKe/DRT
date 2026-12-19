@@ -43,7 +43,7 @@ PowerShell / cmd 用 `gradlew.bat`；Linux/macOS 改成 `./gradlew`。
 - Gradle 測試 JVM 的 `Unsafe` / LWJGL warning 是環境雜訊，不是測試失敗。
 
 **本次調查基準（2026-12-19，`master` / `c2c014a`）**：
-26.1.2、26.2、26.3 各 **464 tests / 102 test classes / 0 failures**；
+26.1.2、26.2、26.3 各 **462 tests / 102 test classes / 0 failures**；
 `:26.1.2:build :26.2:build :26.3:build` 全成功，jar 皆為 `1.1.2+<mc>`。
 測試輸出有 35 個 replay fixture；總 Java 檔 309（main 97、client 106、test 106）。
 
