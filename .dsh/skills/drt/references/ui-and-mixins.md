@@ -59,8 +59,11 @@ DrtScreen / DungeonRunTrackerFeature。
 
 ## HUD overlay
 
-- `DungeonRunTrackerFeature.extractRenderState(...)` 是 HUD 繪製入口（由 `DrtClient` 註冊）；
-  也畫 Croesus chest overlay / slot highlights、fancy reward panel（`fancyMenuEnabled`）。
+- `DungeonRunTrackerFeature.extractRenderState(...)` 是 HUD 文字/提示的繪製入口（由 `DrtClient`
+  註冊）；fancy reward panel（`fancyMenuEnabled`）與 Croesus overlay 在
+  `extractChestOverlayRenderState(...)`，Croesus slot borders 在
+  `extractCroesusSlotHighlights(...)`（由 mixin 於 `extractContents` 期間呼叫）。
+  不要把這些都找進 `extractRenderState`。
 - `OverlayStats` 是所有 preset 與自訂 layout 共用的資料模型；`OverlayPreset`：
   `LEGACY`、`MODERN`、`SESSION`、`DETAILED`、`CLASSIC`、`CUSTOM`。
 - HUD 欄位在 config：`hudX`、`hudY`、`hudScale` (0.5–2.0)、`hudVisibilityMode`
@@ -73,7 +76,7 @@ DrtScreen / DungeonRunTrackerFeature。
   顏色 `<#RRGGBB>...</#>`、漸層 `<gradient:#RRGGBB:#RRGGBB>...</gradient>`。
   新 placeholder 要同時更新 parser allowlist、編輯器變數清單與測試。
 - 相關檔案：`OverlayLayout` / `OverlayLine` / `OverlaySegment` / `OverlayLayouts` /
-  `OverlayColumnsRows` / `OverlayFormat` / `OverlayPreset` / `OverlayPageState` /
+  `OverlayColumnRows` / `OverlayFormat` / `OverlayPreset` / `OverlayPageState` /
   `OverlayToolbarLayout` / `CustomOverlayParser`。
 - HUD 可拖曳、點擊切換模式、滾輪縮放；`DungeonTrackerPositionScreen` 是 onboarding /
   overlay editor 進入的拖曳畫面，`DrtScreen` Overlay 分頁也可開。
@@ -91,8 +94,9 @@ DrtScreen / DungeonRunTrackerFeature。
 ## Cosmetics
 
 - `DrtCosmetics.initialize()` 建立 `CosmeticsContentManager` 與 `CosmeticRenderer`；
-  `NameStyler`（1,100+ 行）負責名稱漸層/裝飾與快取；`PlayerCustomizationRegistry` 解析
-  `cosmetics` 遠端資料（`GET /v1/cosmetics`）並合併 bundled resource。
+  `CosmeticsContentManager` 讀 bundled resource、非同步抓 `GET /v1/cosmetics`，並合併
+  bundled/remote 清單；`PlayerCustomizationRegistry` 接收已載入 entries，建立去重後 snapshot
+  與 name candidate 索引。`NameStyler`（1,100+ 行）負責名稱漸層/裝飾與快取。
 - **目前 repo 沒有 `src/main/resources/drt/content/people.json`**：`loadBundledPeople()` 會回
   空清單，遠端資料才是實際來源。若你要重現 bundled 行為，先確認是否刻意未提交。
 - `NameStyleMatcher` / `NameStylerIdentityCache` / `NameStylerLruCache` 有效能與身份快取測試；

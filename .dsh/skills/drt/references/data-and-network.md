@@ -72,8 +72,10 @@ atomic move 取代。`HistoryBackups` 的 rolling / before-clear 備份獨立管
   - `AtomicJsonFileStore.writeCrashSafe` 做 temp → 驗證 JSON → backup → atomic move；
   - 大部分歷史/設定 API 自己會 `save()`；只改 `generation` 的路徑（例如
     `recordObservedChestOffer`）要靠 tickDeferredSaves / flush 才落盤，別忘了確認。
-- `historyRevision()` 是 UI 快取失效用；history 被改動（add/update/clear/import）時要遞增，
-  否則畫面可能顯示舊投影。`renumberHistory()` 只重算顯示編號，不改 stored ids。
+- `historyRevision()` 是 UI 快取失效用；history 相關操作（add/update/clear/import）應遞增，
+  否則畫面可能顯示舊投影。**已知缺口（2026-12-19）**：`addRunCompletionRecord()` 的
+  `ADD_INCOMING` 分支漏了遞增，可能讓已開啟的 Overview / Runs dashboard 沿用舊快照；
+  修改該路徑時應補上並加測試。`renumberHistory()` 只重算顯示編號，不改 stored ids。
 - `DrtConfigManager` 的重要 API 包括：
   `addRunCompletionRecord`、`addRunRecord`、`updateRunRecord`、`editRunRecordManually`、
   `removeRunRecord`、`clearAllData`、`clearFloorData`、`updateRunCompletionParty`、
@@ -130,8 +132,12 @@ atomic move 取代。`HistoryBackups` 的 rolling / before-clear 備份獨立管
 
 ## 網路與外部服務
 
-`api.vyriv.dev` 的 base URL 由 `DrtApi.BASE_URL` 決定，可用
-`-Ddrt.api.url=http://localhost:3000` 覆寫。
+`DrtApi.BASE_URL` 的預設是 `https://api.vyriv.dev`，可用 `-Ddrt.api.url=http://localhost:3000`
+覆寫；**只影響明確從 `DrtApi.BASE_URL` 組出的端點**：stats `register/sync/me`、presence、
+exports/imports、dungeon player stats。`PriceCache`（`/v1/prices`）、`CosmeticsContentManager`
+（`/v1/cosmetics`）、`VyaddonsUpdateChecker`（`/v1/updates`）與 `DrtSessionAuth`
+（`/v1/drt/auth/*`）各自硬編碼 `https://api.vyriv.dev`，不受這個 property 影響；不要把
+`-Ddrt.api.url` 當成所有服務都能指向 localhost 的總開關。
 
 | 服務 | 端點 / 時機 | 備註 |
 |---|---|---|

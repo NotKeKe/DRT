@@ -112,6 +112,9 @@
    小幅修改可先改局部；新功能請找可抽出的 pure helper，否則測試成本會快速上升。
 10. **`DrtActivityPinger` 不能被關掉**：`statsSyncEnabled` 的開關不會停用它；
     若任務涉及隱私設定，這點要明確揭露，不要假裝它跟 stats sharing 綁在一起。
+11. **`addRunCompletionRecord()` 新增 completion 後沒有遞增 `historyRevision`**：
+    `ADD_INCOMING` 分支直接 `save()`；已開啟的 Overview / Runs dashboard 以 revision 為快取鍵，
+    可能顯示舊快照，直到其他改動使快取失效。這是目前實作缺口（2026-12-19），不是允許忽略的理由。
 
 ## 維護本 skill
 

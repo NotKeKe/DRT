@@ -9,10 +9,10 @@
 或 skill 目錄沒有列出它，直接讀 `.dsh/skills/drt/SKILL.md`，再依主檔的導覽表讀相關參考檔。
 不要把完整指南再複製回這個檔案。
 
-## 不要對原專案提交 PR
+## 不要對上游提交 PR
 
-**不要嘗試對原專案 `NotKeKe/DRT`（本 clone 的 `origin`）提交 pull request**；不要用
-`gh pr create`、GitHub API 或其他方式替原專案開 PR。
+**不要嘗試對上游 `Vyriv/DRT` 提交 pull request**；不要用 `gh pr create`、GitHub API 或其他方式
+替上游開 PR。`NotKeKe/DRT` 是本專案自己的 repo（`origin`，Vyriv/DRT 的 fork），不在這個禁令內。
 
 ## 最重要的紅線（完整說明在 skill）
 
@@ -20,7 +20,8 @@
   active 與 canonical source 是 **26.2**。`src/` 是唯一編輯來源，
   不要改 `versions/*/build/generated/...`；版本敏感改動要跑三個版本的測試。
 - 追蹤核心以證據強度為準：弱證據不能蓋強證據；未知不是 0；沒有 owner 的寶箱是 ORPHANED；
-  已 COMMITTED 的 run / chest 不可再被改寫。不要繞過 `TrackingSession` / `DungeonRunTrackerFeature`
+  已 COMPLETED 的 run 與已 COMMITTED 的 chest 不可再被改寫。不要繞過
+  `TrackingSession` / `DungeonRunTrackerFeature`
   的狀態機直接改歷史紀錄。
 - `config/drt/drt.json` 的欄位名就是資料 schema。新增/修改欄位要考慮舊檔缺欄位、
   `DrtConfig.snapshot()`、record 的 `copy()` / `normalize()`、`DebugHistory` 與上傳規則。

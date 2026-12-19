@@ -57,13 +57,18 @@ completeKnownRun          run ("last"/id), floor, grade, fingerprint
 abandonActiveRun          eventType, source, reason
 openChest                 owner ("active"/"last"/id 或 ""), chestTitle, containerId, source
 commitChest               chestId ("last"/id), fingerprint
-updateChestCost           chestId, base/dungeonChestKey/kismetFeather/wheelOfFate/kuudraKey cost,
-                           used* booleans, source
+updateChestCost           chestId, baseChestCostCoins, dungeonChestKeyCostCoins,
+                           kismetFeatherCostCoins, wheelOfFateCostCoins, kuudraKeyCostCoins,
+                           usedDungeonChestKey, usedKismetFeather, kismetRerolledChestOpened,
+                           usedWheelOfFate, usedKuudraKey, source
 updateChestContextFloor   chestId, floor, strength, source
 updateChestContextMode    chestId, mode, strength, source
 observeLoot               chestId, observationId, eventSequence, source, rawName, normalizedName,
                            itemId, identityStrength, quantity, containerId, slotIndex, slotOwner, dedupKey
 ```
+
+`updateChestCost` 沒有 `baseChestCostKnown` 欄位；上述以外的 key 會被忽略並用 0 / false 的
+fallback，不會讓 fixture 失敗，所以必須使用完整精確的欄位名。
 
 `expected.json` 的 `clockStart` 只用來設時鐘（不是 assertion）。可斷言的鍵：
 
