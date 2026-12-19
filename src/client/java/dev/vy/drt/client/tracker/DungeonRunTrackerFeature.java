@@ -49,6 +49,7 @@ import dev.vy.drt.tracking.KuudraChatLines;
 import dev.vy.drt.tracking.KuudraTierDetector;
 import dev.vy.drt.tracking.LootIdentityStrength;
 import dev.vy.drt.tracking.LootObservation;
+import dev.vy.drt.tracking.PlayerChatLine;
 import dev.vy.drt.tracking.ChestSession;
 import dev.vy.drt.tracking.ChestCostParser;
 import dev.vy.drt.tracking.ChestState;
@@ -1885,16 +1886,25 @@ public final class DungeonRunTrackerFeature {
 		boolean multilineSummary = rawLines.size() > 1;
 		for (String rawLine : rawLines) {
 			String cleanedLine = normalize(rawLine);
-			if (!cleanedLine.isEmpty()) handleCompletionLine(rawLine.trim(), cleanedLine, now, multilineSummary);
+			if (cleanedLine.isEmpty()) continue;
+			if (PlayerChatLine.isPlayerChat(cleanedLine)) {
+				rewardChatBlock.close();
+				continue;
+			}
+			handleCompletionLine(rawLine.trim(), cleanedLine, now, multilineSummary);
 		}
 
 		if (rawLines.size() > 1) {
 			for (String untrimmedLine : untrimmedMessageLines(rawText)) {
 				String cleanedLine = normalize(untrimmedLine);
-				if (cleanedLine.isEmpty()) rewardChatBlock.close();
+				if (cleanedLine.isEmpty() || PlayerChatLine.isPlayerChat(cleanedLine)) rewardChatBlock.close();
 				else handleLootMessage(untrimmedLine.trim(), cleanedLine, untrimmedLine, now);
 			}
 		} else {
+			if (PlayerChatLine.isPlayerChat(cleaned)) {
+				rewardChatBlock.close();
+				return;
+			}
 			handleLootMessage(rawText == null ? cleaned : rawText.trim(), cleaned, rawText, now);
 		}
 	}

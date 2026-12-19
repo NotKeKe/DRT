@@ -9,7 +9,7 @@
 - client 相關測試只測純 helper（layout、theme、search policy、pricing 等），不會啟動
   Minecraft client。不要在 unit test 建立整個 `DrtScreen` / `DungeonRunTrackerFeature`。
 - 測試執行會出現 Unsafe / LWJGL warning，是正常的。
-- 基準（2026-12-19，三個版本皆同）：104 個測試類、472 個 `@Test`、0 failures；
+- 基準（2026-12-19，三個版本皆同）：105 個測試類、477 個 `@Test`、0 failures；
   三版 `build` 成功。加測試後請更新 skill 的數字。
 - 執行：
   - 全部三版：`.\gradlew.bat :26.1.2:test :26.2:test :26.3:test`
@@ -24,7 +24,7 @@
 |---|---|
 | 證據狀態機 | `tracking/TrackingSessionTest`、`EvidenceValueTest`、`KismetChargeLedgerTest`、`WheelOfFateEvidenceTest` |
 | replay 時序 | `tracking/ReplayFixtureTest` + 35 fixtures |
-| 通關/獎勵解析 | `client/tracker/DungeonRunCompletionParsingTest`、`tracking/RewardChatBlockTest`、`RewardChestCaptureTest`、`KuudraTierDetectorTest` |
+| 通關/獎勵解析 | `client/tracker/DungeonRunCompletionParsingTest`、`tracking/RewardChatBlockTest`、`tracking/PlayerChatLineTest`、`RewardChestCaptureTest`、`KuudraTierDetectorTest` |
 | 歷史與關聯 | `history/RunHistoryLinksTest`、`RunOwnership...`（若有）、`Croesus*Test`、`LootHistoryProjectionTest`、`FloorRunNumberingTest` |
 | 設定/遷移 | `config/DrtConfigSnapshotTest`、`PersistedRunOwnershipMigrationTest`、`RunRecordDeduplicatorTest`、`DebugHistoryTest`、`ThemeDiscoveryTest` 等 |
 | 上傳規劃 | `sync/StatsUploadPlannerTest`、`StatsSyncScheduleTest`、`StatsSyncResponseTest` |

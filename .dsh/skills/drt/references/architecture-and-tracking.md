@@ -70,7 +70,11 @@ client = `dev.vy.drt.client.DrtClient`、modmenu = `dev.vy.drt.client.DrtModMenu
   畫面排隊。
 - `ClientCommandRegistrationCallback`：`DrtCommands.drt(...)`。
 - 聊天事件：`ClientReceiveMessageEvents.GAME` → `handleGameMessage`；
-  `ALLOW_CHAT` → `handleChatMessage`（不取消訊息）。
+  `ALLOW_CHAT` → `handleChatMessage`（不取消訊息）；系統封包由 mixin 的 `handleRawSystemMessage`
+  捕獲。Hypixel 的玩家聊天可能和伺服器通知共用 system chat，因此 `handleMessage` 會先用
+  `PlayerChatLine.isPlayerChat`（main/tracking 的 pure helper）略過玩家頻道、公開／私訊、
+  NPC／Boss 對話，不把它們餵給通關或 loot parser。通關摘要（`Team Score: ...`、
+  `Defeated ... in ...`、`EXTRA STATS`、樓層標題）必須保留為結構化訊息。
 - HUD：26.1+ 用 `HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, ...)`；
   舊版 fallback 是 `HudRenderCallback`（目前只用 >=26.1 分支）。
 - `ScreenEvents.AFTER_INIT` + mouse allow 事件：HUD / overlay 命中時攔截輸入。
