@@ -4,6 +4,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.regex.Pattern;
 import dev.vy.drt.DungeonRunTracker;
 import dev.vy.drt.client.cosmetics.DrtCosmetics;
+import dev.vy.drt.client.overlay.HudRenderPolicy;
 import dev.vy.drt.client.screen.DrtNavTab;
 import dev.vy.drt.client.screen.DrtOnboardingScreen;
 import dev.vy.drt.client.screen.DrtScreen;
@@ -236,6 +237,11 @@ public final class DrtClient implements ClientModInitializer {
 		/*HudRenderCallback.EVENT.register((guiGraphics, deltaTracker) -> {
 		*///?}
 			Minecraft client = Minecraft.getInstance();
+			Screen currentScreen = client.gui.screen();
+			if (HudRenderPolicy.placement(currentScreen == null ? null : currentScreen.getClass())
+				!= HudRenderPolicy.Placement.HUD_LAYER) {
+				return;
+			}
 			double gsx = (double) client.getWindow().getGuiScaledWidth() / Math.max(1, client.getWindow().getWidth());
 			double gsy = (double) client.getWindow().getGuiScaledHeight() / Math.max(1, client.getWindow().getHeight());
 			int mx = (int) Math.round(client.mouseHandler.xpos() * gsx);
@@ -244,6 +250,14 @@ public final class DrtClient implements ClientModInitializer {
 		});
 
 		ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
+			ScreenEvents.afterExtract(screen).register((s, guiGraphics, mouseX, mouseY, partialTick) -> {
+				if (tracker == null || HudRenderPolicy.placement(screen.getClass()) != HudRenderPolicy.Placement.SCREEN_FRONT) {
+					return;
+				}
+				// The inventory and its dark background have already been extracted.
+				guiGraphics.nextStratum();
+				tracker.extractRenderState(client, guiGraphics, mouseX, mouseY);
+			});
 			ScreenMouseEvents.allowMouseClick(screen).register(new ScreenMouseEvents.AllowMouseClick() {
 				@Override
 				public boolean allowMouseClick(Screen s, MouseButtonEvent event) {

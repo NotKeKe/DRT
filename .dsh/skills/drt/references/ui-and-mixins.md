@@ -78,8 +78,14 @@ DrtScreen / DungeonRunTrackerFeature。
 - 相關檔案：`OverlayLayout` / `OverlayLine` / `OverlaySegment` / `OverlayLayouts` /
   `OverlayColumnRows` / `OverlayFormat` / `OverlayPreset` / `OverlayPageState` /
   `OverlayToolbarLayout` / `CustomOverlayParser`。
-- HUD 可拖曳、點擊切換模式、滾輪縮放；`DungeonTrackerPositionScreen` 是 onboarding /
-  overlay editor 進入的拖曳畫面，`DrtScreen` Overlay 分頁也可開。
+- HUD 可拖曳、點擊切換模式、滾輪縮放。`HudRenderPolicy` 決定目前 screen 的繪製位置：
+  聊天框（`ChatScreen`）開啟時整個 HUD 隱藏；玩家背包（`InventoryScreen`）開啟時不畫在
+  一般 HUD layer，而是在該 screen 的 `ScreenEvents.afterExtract` 先 `nextStratum()` 再
+  呼叫 `extractRenderState`，因此 HUD 會壓在背包的暗色背景與容器內容之上。只有玩家背包
+  會消費 HUD 的滑鼠點擊與拖曳，也只有它會顯示 Reset / Hide UI 列；
+  其他畫面維持原本 HUD layer 並保留自己的滑鼠事件。
+  `DungeonTrackerPositionScreen` 是 onboarding / overlay editor 進入的拖曳畫面，
+  `DrtScreen` Overlay 分頁也可開。
 
 ## 主題
 

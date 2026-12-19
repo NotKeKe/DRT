@@ -9,7 +9,7 @@
 - client 相關測試只測純 helper（layout、theme、search policy、pricing 等），不會啟動
   Minecraft client。不要在 unit test 建立整個 `DrtScreen` / `DungeonRunTrackerFeature`。
 - 測試執行會出現 Unsafe / LWJGL warning，是正常的。
-- 基準（2026-12-19，三個版本皆同）：102 個測試類、462 個 `@Test`、0 failures；
+- 基準（2026-12-19，三個版本皆同）：103 個測試類、465 個 `@Test`、0 failures；
   三版 `build` 成功。加測試後請更新 skill 的數字。
 - 執行：
   - 全部三版：`.\gradlew.bat :26.1.2:test :26.2:test :26.3:test`
@@ -28,7 +28,7 @@
 | 歷史與關聯 | `history/RunHistoryLinksTest`、`RunOwnership...`（若有）、`Croesus*Test`、`LootHistoryProjectionTest`、`FloorRunNumberingTest` |
 | 設定/遷移 | `config/DrtConfigSnapshotTest`、`PersistedRunOwnershipMigrationTest`、`RunRecordDeduplicatorTest`、`DebugHistoryTest`、`ThemeDiscoveryTest` 等 |
 | 上傳規劃 | `sync/StatsUploadPlannerTest`、`StatsSyncScheduleTest`、`StatsSyncResponseTest` |
-| UI 純邏輯 | `client/screen/*LayoutTest`、`*Search*Test`、`OverviewDashboardDataTest`、`RunsDashboardDataTest`、`Theme*Test` |
+| UI 純邏輯 | `client/screen/*LayoutTest`、`*Search*Test`、`OverviewDashboardDataTest`、`RunsDashboardDataTest`、`Theme*Test`、`client/overlay/HudRenderPolicyTest` |
 | cosmetics | `client/cosmetics/NameStylerIntegrationTest`、`NameStyleMatcherTest`、`FontCosmeticsMixinRecursionTest` |
 | 定價 | `price/DungeonProfitPricingTest`（含 Order 模式以 `ib`/`is` 近似及缺值 fallback 的回歸）、`ExpectedLootTablesTest`、`LootFloorGuardsTest` |
 

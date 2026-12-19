@@ -41,7 +41,7 @@ Click the chat warning's confirmation link or repeat the import command within 6
 
 When DRT reports a tracking issue in chat, its links use `/drt debug` commands to open or export the bug report.
 
-HUD shortcuts still work while the overlay is visible: click `DRT` to cycle visibility modes, click the floor to cycle floors, and click profit to open Loot.
+The HUD is hidden while chat is open. In the player inventory it is drawn above the inventory background, and its shortcuts are clickable: click `DRT` to cycle visibility modes, click the floor to cycle floors, and click profit to open Loot.
 
 ## Installation
 
