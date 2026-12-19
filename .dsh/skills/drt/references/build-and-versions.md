@@ -8,8 +8,9 @@
 - Gradle wrapper：**9.5.0**。Fabric Loom plugin 版本 **1.17-SNAPSHOT**（實際解析到 1.17.21）。
 - 語言等級：`--release 25`、Gradle toolchain 25。
 - 版本：Stonecutter **0.9**，`vcsVersion = 26.2`，active = **26.2**。
-- `gradle.properties`：`mod_version=1.1.2`、`maven_group=dev.vy.drt`；
-  `version` 會組成 `1.1.2+<minecraft_version>`。
+- `gradle.properties`：`mod_version=2026.12.19`、`maven_group=dev.vy.drt`；
+  `version` 會組成 `2026.12.19+<minecraft_version>`。release tag 可帶 `v`，但 Fabric mod
+  version 不可帶 `v`（Fabric Loader 會拒收）。
 - 依賴：Fabric Loader、Fabric API、compileOnly ModMenu、Gson（Minecraft 內建）、
   JUnit Jupiter 5.10.3（`testImplementation`）、`junit-platform-launcher`。
 - 沒有 formatter、Checkstyle、Spotless、SpotBugs。`check` 在目前設定下只有
@@ -42,9 +43,9 @@ PowerShell / cmd 用 `gradlew.bat`；Linux/macOS 改成 `./gradlew`。
 - `runClient` 不會幫你處理 Minecraft 帳號/環境；要手動確認。
 - Gradle 測試 JVM 的 `Unsafe` / LWJGL warning 是環境雜訊，不是測試失敗。
 
-**本次調查基準（2026-12-19，`master` / `c2c014a`）**：
+**本次調查基準（2026-12-19，release `v2026.12.19`）**：
 26.1.2、26.2、26.3 各 **462 tests / 102 test classes / 0 failures**；
-`:26.1.2:build :26.2:build :26.3:build` 全成功，jar 皆為 `1.1.2+<mc>`。
+`:26.1.2:build :26.2:build :26.3:build` 全成功，jar 皆為 `2026.12.19+<mc>`。
 測試輸出有 35 個 replay fixture；總 Java 檔 309（main 97、client 106、test 106）。
 
 ## 版本矩陣
@@ -65,21 +66,24 @@ PowerShell / cmd 用 `gradlew.bat`；Linux/macOS 改成 `./gradlew`。
 - **`build.obf.gradle.kts` 沒被任何地方引用**（不在 `settings.gradle.kts`、CI 不用）。
   它是舊的 remap/obf 世代（`fabric-loom-remap` 1.16-SNAPSHOT、`modImplementation`、
   `remapJar`），和現行 `build.gradle.kts` 不同。除非任務就是要處理舊 obf build，否則不要改。
-- README 的 stable 字樣是 **1.1.1**，但 `gradle.properties` 的 `mod_version` 是 **1.1.2**；
-  目前建置產物是 `1.1.2+<mc>`。不要 bump 除非任務是 release。
+- README 的 stable 字樣是 **`v2026.12.19`**，`gradle.properties` 的 `mod_version` 是
+  **`2026.12.19`**；建置產物是 `2026.12.19+<mc>`。之後 bump 時兩者要一起更新，且除非任務是
+  release 否則不要 bump。
 
 ## CI / release
 
-- `.github/workflows/nightly.yml`：push `master` 或 workflow_dispatch → `actions/setup-java@v4`
-  Temurin JDK 25 → 把根 `gradle.properties` 的 `mod_version` 改成
+- `.github/workflows/nightly.yml`：push `master` 或 workflow_dispatch（可帶選填 `version`，
+  例如 `2026.12.19`；開頭的 `v` 會剝除）→ `actions/setup-java@v4` Temurin JDK 25 →
+  把根 `gradle.properties` 的 `mod_version` 改成指定 version 或
   `nightly-<UTC yyyymmdd-HHmm>`（只改在工作樹）→ `./gradlew :26.2:build :26.3:build --no-daemon`
-  → 上傳 `DungeonRunTracker-nightly-<stamp>+26.2.jar`、`+26.3.jar` 作為 artifacts。
+  → 上傳 `DungeonRunTracker-<version>+26.2.jar`、`+26.3.jar` 作為 artifacts。
 - `.github/workflows/release.yml`：GitHub Release published（或 workflow_dispatch 指定既有 tag）
-  → 只接受 `N.N.N` 的穩定 tag、非 draft/prerelease → 下載 release 的
-  `DungeonRunTracker-<tag>+<mc>.jar` → 呼叫 Modrinth publish（matrix 26.2 / 26.3）。
-  需要 repo variable `MODRINTH_PROJECT_ID` 與 secret `MODRINTH_TOKEN`。
-- 在地 release 相關版本不要手動改 CI 的 tag 規則或 artifact 命名；release workflow 用 tag
-  推出 `MOD_VERSION="${TAG}+${MC}"`。
+  → 接受 `vYYYY.MM.DD[-N]` 或舊 `N.N.N`、非 draft/prerelease → 下載 release 的
+  `DungeonRunTracker-<tag 去掉開頭 v>+<mc>.jar` → 有 repo variable `MODRINTH_PROJECT_ID`
+  和 secret `MODRINTH_TOKEN` 時呼叫 Modrinth publish（matrix 26.2 / 26.3），缺任一項就跳過
+  Modrinth、不讓 workflow 失敗。
+- release 命名：當天第一版 `vYYYY.MM.DD`，同一天後續版本 `vYYYY.MM.DD-2`、`-3`…
+  必須維持 Fabric 可解析的 mod version（`YYYY.MM.DD[-N]`，不含 `v`）。
 
 ## Stonecutter 如何運作
 

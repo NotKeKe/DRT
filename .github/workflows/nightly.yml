@@ -4,6 +4,12 @@ on:
   push:
     branches: [master]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version stamped into the jars (e.g. 2026.12.19; a leading v is accepted). Leave empty for nightly-<UTC timestamp>."
+        required: false
+        type: string
+        default: ""
 
 jobs:
   nightly:
@@ -25,11 +31,24 @@ jobs:
         id: stamp
         run: echo "value=$(date -u +%Y%m%d-%H%M)" >> "$GITHUB_OUTPUT"
 
-      - name: Set development mod_version
+      - name: Set build mod_version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          STAMP: ${{ steps.stamp.outputs.value }}
         run: |
-          STAMP="${{ steps.stamp.outputs.value }}"
-          sed -i "s/^mod_version=.*/mod_version=nightly-${STAMP}/" gradle.properties
-          echo "mod_version -> nightly-${STAMP}"
+          if [ -n "$INPUT_VERSION" ]; then
+            if [[ ! "$INPUT_VERSION" =~ ^v?([0-9]{4}\.[0-9]{2}\.[0-9]{2}(-[0-9]+)?|[0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+              echo "Invalid version '$INPUT_VERSION'; expected vYYYY.MM.DD[-N] or N.N.N" >&2
+              exit 1
+            fi
+            VERSION="${INPUT_VERSION#v}"
+          else
+            VERSION="nightly-${STAMP}"
+          fi
+          sed -i "s/^mod_version=.*/mod_version=${VERSION}/" gradle.properties
+          echo "value=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "mod_version -> ${VERSION}"
 
       - name: Build active targets
         run: |
@@ -39,9 +58,9 @@ jobs:
       - name: Resolve jar paths
         id: jars
         run: |
-          STAMP="${{ steps.stamp.outputs.value }}"
-          J262="versions/26.2/build/libs/DungeonRunTracker-nightly-${STAMP}+26.2.jar"
-          J263="versions/26.3/build/libs/DungeonRunTracker-nightly-${STAMP}+26.3.jar"
+          VERSION="${{ steps.version.outputs.value }}"
+          J262="versions/26.2/build/libs/DungeonRunTracker-${VERSION}+26.2.jar"
+          J263="versions/26.3/build/libs/DungeonRunTracker-${VERSION}+26.3.jar"
           test -f "$J262"
           test -f "$J263"
           echo "j262=$J262" >> "$GITHUB_OUTPUT"

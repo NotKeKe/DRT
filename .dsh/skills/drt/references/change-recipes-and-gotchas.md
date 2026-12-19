@@ -102,8 +102,9 @@
 3. **`build.obf.gradle.kts` 沒被引用**：不是 `settings.gradle.kts` 的子專案，CI 也不用；
    和現行 `build.gradle.kts`（Loom `splitEnvironmentSourceSets`）是不同世代設定。
    除非任務就是要處理舊 obf build，否則不要改。
-4. **README stable 寫 1.1.1，但 `gradle.properties` 的 `mod_version` 是 1.1.2**：
-   建置產物目前是 `1.1.2+<mc>`。README stable 是上個 release 的資訊。
+4. **版本標示已同步（2026-12-19 release）**：README stable 是 `v2026.12.19`，
+   `gradle.properties` 的 `mod_version` 是 `2026.12.19`，建置產物是 `2026.12.19+<mc>`。
+   release tag 可帶 `v`，但 Fabric mod version 不可；release workflow 會剝除開頭的 `v`。
 5. **沒有 bundled cosmetics 清單**：`CosmeticsContentManager` 讀
    `drt/content/people.json`，但 repo 的 `src/main/resources` 沒有這個檔；只靠
    `https://api.vyriv.dev/v1/cosmetics`。若需要離線/bundled 外觀，要先補資料。

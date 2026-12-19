@@ -8,7 +8,7 @@ on:
       tag:
         description: Existing GitHub Release tag to publish to Modrinth
         required: true
-        default: "1.1.1"
+        default: "v2026.12.19"
 
 permissions:
   contents: read
@@ -22,6 +22,9 @@ jobs:
        !github.event.release.prerelease &&
        !github.event.release.draft)
     runs-on: ubuntu-latest
+    env:
+      MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
 
     strategy:
       fail-fast: false
@@ -31,8 +34,19 @@ jobs:
           - "26.3"
 
     steps:
+      - name: Check Modrinth configuration
+        id: modrinth
+        run: |
+          if [ -n "${MODRINTH_TOKEN:-}" ] && [ -n "${MODRINTH_PROJECT_ID:-}" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Modrinth publishing is not configured; skipping Modrinth upload."
+          fi
+
       - name: Resolve release metadata
         id: meta
+        if: steps.modrinth.outputs.enabled == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
@@ -64,12 +78,12 @@ jobs:
             exit 1
           fi
 
-          if [[ ! "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Tag '$TAG' is not a stable DRT release version (expected N.N.N without v prefix)"
+          if [[ ! "$TAG" =~ ^v?[0-9]{4}\.[0-9]{2}\.[0-9]{2}(-[0-9]+)?$ && ! "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Tag '$TAG' is not a supported DRT release version (expected vYYYY.MM.DD[-N] or N.N.N)"
             exit 1
           fi
 
-          MOD_VERSION="${TAG}+${MC}"
+          MOD_VERSION="${TAG#v}+${MC}"
           JAR_NAME="DungeonRunTracker-${MOD_VERSION}.jar"
           DELIM="CHANGELOG_EOF_$(openssl rand -hex 8)"
 
@@ -87,6 +101,7 @@ jobs:
           echo "Publishing $MOD_VERSION from GitHub Release $TAG"
 
       - name: Download release jar
+        if: steps.modrinth.outputs.enabled == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -112,6 +127,7 @@ jobs:
           esac
 
       - name: Check Modrinth for existing version
+        if: steps.modrinth.outputs.enabled == 'true'
         id: existing
         env:
           PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
@@ -138,7 +154,7 @@ jobs:
           fi
 
       - name: Publish to Modrinth
-        if: steps.existing.outputs.exists != 'true'
+        if: steps.modrinth.outputs.enabled == 'true' && steps.existing.outputs.exists != 'true'
         uses: cloudnode-pro/modrinth-publish@v2
         with:
           token: ${{ secrets.MODRINTH_TOKEN }}
