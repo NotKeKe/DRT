@@ -1,7 +1,6 @@
 package dev.vy.drt.history;
 
 import dev.vy.drt.config.DungeonChestOffer;
-import dev.vy.drt.config.DungeonLootEntry;
 import dev.vy.drt.config.DungeonRunCompletionRecord;
 import dev.vy.drt.config.DungeonRunRecord;
 import java.util.ArrayList;
@@ -201,29 +200,13 @@ public final class LootHistoryProjection {
 		private void addOffer(DungeonRunCompletionRecord owner, DungeonChestOffer offer) {
 			String title = normalizedTitle(offer.chestTitle);
 			for (DungeonRunRecord record : realised) {
-				if (normalizedTitle(record.chestTitle).equals(title) && sameLoot(record, offer)) return;
+				// A run offers each chest tier once. Any same-title offer beside an already
+				// realised chest is a repeated/mismatched preview, not another chest to open.
+				if (normalizedTitle(record.chestTitle).equals(title)) return;
 			}
 			String key = "offer:" + title;
 			if (options.containsKey(key)) return;
 			options.put(key, new ChestOption(offerViewRecord(owner, offer), offer.purchased));
-		}
-
-		private static boolean sameLoot(DungeonRunRecord record, DungeonChestOffer offer) {
-			List<DungeonLootEntry> left = record == null || record.lootEntries == null ? List.of() : record.lootEntries;
-			List<DungeonLootEntry> right = offer == null || offer.lootEntries == null ? List.of() : offer.lootEntries;
-			if (left.size() != right.size()) return false;
-			Map<String, Integer> counts = new LinkedHashMap<>();
-			for (DungeonLootEntry entry : left) addLootCount(counts, entry, 1);
-			for (DungeonLootEntry entry : right) addLootCount(counts, entry, -1);
-			for (int count : counts.values()) if (count != 0) return false;
-			return true;
-		}
-
-		private static void addLootCount(Map<String, Integer> counts, DungeonLootEntry entry, int sign) {
-			if (entry == null) return;
-			String id = entry.itemId == null ? "" : entry.itemId.trim().toUpperCase(Locale.ROOT);
-			String key = (id.isBlank() ? String.valueOf(entry.rawName) : id) + "#" + entry.quantity;
-			counts.put(key, counts.getOrDefault(key, 0) + sign);
 		}
 
 		private List<RunEntry> buildRows() {

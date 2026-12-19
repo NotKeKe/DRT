@@ -2949,7 +2949,9 @@ public final class DungeonRunTrackerFeature {
 			RunOwnership.Resolution resolution = RunOwnership.finishCroesusClick(direct, ordered, newestVisibleRow);
 			if (resolution.matched()) {
 				rewardRunOwner = resolution.owner();
-				pendingChestOwner = rewardRunOwner;
+				// Reward chat from the previously opened chest can still be collecting here.
+				// Keep its pending owner until bindSelectedCroesusRun flushes it; assigning the
+				// newly selected run now would commit the previous chest's loot to this run.
 				DrtConfigManager.updateRunCompletionParty(rewardRunOwner.runSessionId(), CroesusPartyParser.parse(runLore));
 				croesusRunViewFloor = configFloor(rewardRunOwner.floor());
 				DungeonRunTracker.LOGGER.info(
@@ -2960,7 +2962,6 @@ public final class DungeonRunTrackerFeature {
 					resolution.reason()
 				);
 			} else {
-				pendingChestOwner = RunOwnership.Owner.none();
 				selectedCroesusRunBound = false;
 				croesusRunViewFloor = configFloor(evidence.floor());
 				DungeonRunTracker.LOGGER.warn(

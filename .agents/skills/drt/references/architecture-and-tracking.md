@@ -183,6 +183,11 @@ AUTHORITATIVE_INTERNAL_IDENTITY(10)
   `editRunRecordManually`（玩家改動，會把 chest 和 linked completion 都標 manual）。
 - `RewardChatBlock` 只讀縮排在 `CHEST REWARDS` header 後、沒有中斷的 line；
   不要把普通聊天當 loot。`KuudraTierDetector` 不把建謎期 Fresh Tools 的 T1/T2/T3 當難度。
+- **Croesus／獎勵箱歸屬**：點下一個 Croesus run 時可以立即更新 `rewardRunOwner`，但不可先改
+  `pendingChestOwner`；上一箱的獎勵 chat 可能還在收集，必須讓 `bindSelectedCroesusRun` 先用
+  舊 pending owner flush 完，才能把 pending owner 換成新 run，否則獎勵會被記到下一場。
+  `LootHistoryProjection` 對已 realised 的胸種不再加入同標題 offer（即使 preview loot 不同），
+  避免同名 tabs 重複顯示 `Gold #151` 與 `Gold`。
 
 ## 提交與去重
 

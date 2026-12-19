@@ -68,6 +68,28 @@ class LootHistoryProjectionTest {
 	}
 
 	@Test
+	void differingPreviewDoesNotAddASecondTabForAnAlreadyOpenedChestTitle() {
+		DungeonRunCompletionRecord completion = completion("live-run-7", "completion-7", 170_000L);
+		DungeonChestOffer staleGoldPreview = new DungeonChestOffer("Gold Chest", new ChestCostBreakdown(100_000L), 182_156L,
+			List.of(new DungeonLootEntry("Enchanted Book (Bank I)", "ENCHANTMENT_ULTIMATE_BANK_1", 1)));
+		DungeonChestOffer woodPreview = new DungeonChestOffer("Wood Chest", new ChestCostBreakdown(0L), 86_000L,
+			List.of(new DungeonLootEntry("Wither Essence", "ESSENCE_WITHER", 24)));
+		completion.chestOffers.addAll(List.of(staleGoldPreview, woodPreview));
+		DungeonRunRecord openedGold = linkedChest(151, "Gold Chest", "live-run-7");
+		openedGold.lootEntries = List.of(new DungeonLootEntry("Enchanted Book (Wisdom I)", "ENCHANTMENT_ULTIMATE_WISDOM_1", 1));
+
+		List<LootHistoryProjection.RunEntry> rows = LootHistoryProjection.projectRuns(
+			List.of(openedGold), List.of(completion));
+
+		assertEquals(1, rows.size());
+		LootHistoryProjection.RunEntry row = rows.getFirst();
+		assertEquals(1, row.chestOptions().stream().filter(option -> option.chestTitle().equals("Gold Chest")).count());
+		assertTrue(row.defaultOption().purchased());
+		assertEquals(151, row.defaultOption().record().chestNumber);
+		assertTrue(row.chestOptions().stream().anyMatch(option -> option.chestTitle().equals("Wood Chest") && !option.purchased()));
+	}
+
+	@Test
 	void linkedChestsExposeTheStoredCompletionDuration() {
 		DungeonRunCompletionRecord run1 = completion("live-4e9f64eb-run-1", "completion-run-1", 105_000L);
 		DungeonRunCompletionRecord run2 = completion("live-4e9f64eb-run-2", "completion-run-2", 99_000L);
