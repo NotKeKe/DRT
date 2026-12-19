@@ -1,5 +1,6 @@
 package dev.vy.drt.price;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -27,6 +28,7 @@ import java.util.regex.Pattern;
 
 public final class PriceCache {
 	private static final URI PRICES_URI = URI.create("https://api.vyriv.dev/v1/prices");
+	private static final URI HYPIXEL_BAZAAR_URI = URI.create("https://api.hypixel.net/v2/skyblock/bazaar");
 	private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
 	private static final long REFRESH_MINUTES = 10L;
 	private static final Pattern COFL_META_PRICE = Pattern.compile("<meta name=\"description\" content=\"[^\"]*?Price: ([0-9,]+) Coins", Pattern.CASE_INSENSITIVE);
@@ -177,9 +179,9 @@ public final class PriceCache {
 		loadBazaar(root.getAsJsonObject("bazaar"), nextPrices, nextSources, nextBazaarData);
 		if (nextBazaarData.isEmpty() && !itemIdToBazaarData.isEmpty()) {
 			DungeonRunTracker.LOGGER.warn("[DRT] Price response had no bazaar entries, keeping previous bazaar prices");
-			carryOverSection("bazaar", itemIdToBazaarData.keySet(), nextPrices, nextSources);
-			nextBazaarData.putAll(itemIdToBazaarData);
+			carryOverBazaar(nextPrices, nextSources, nextBazaarData);
 		}
+		refreshHypixelBazaarOrders(nextBazaarData);
 		loadMasterSkullFallbacks(nextPrices, nextSources);
 		loadCoflFallback("PET_SPIRIT", "PET_SPIRIT", nextPrices, nextSources);
 		if (!nextPrices.isEmpty()) {
@@ -208,6 +210,28 @@ public final class PriceCache {
 			if (price == null) continue;
 			prices.put(itemId, price);
 			sources.put(itemId, source);
+		}
+	}
+
+	static void carryOverBazaar(
+		Map<String, Double> prices,
+		Map<String, String> sources,
+		Map<String, BazaarPriceData> bazaarData
+	) {
+		for (Map.Entry<String, BazaarPriceData> entry : itemIdToBazaarData.entrySet()) {
+			String itemId = entry.getKey();
+			BazaarPriceData previous = entry.getValue();
+			if (previous == null) continue;
+			// Never carry Order-mode quotes across a refresh. They are refreshed from
+			// Hypixel below, and missing quotes fall back to the carried instant prices.
+			bazaarData.put(
+				itemId,
+				new BazaarPriceData(itemId, previous.instantSell(), null, previous.instantBuy(), null)
+			);
+			Double price = firstNumber(previous.instantSell(), previous.instantBuy());
+			if (price == null || prices.containsKey(itemId) || !"bazaar".equals(itemIdToSource.get(itemId))) continue;
+			prices.put(itemId, price);
+			sources.put(itemId, "bazaar");
 		}
 	}
 
@@ -250,22 +274,85 @@ public final class PriceCache {
 			if (!entry.getValue().isJsonObject()) continue;
 			JsonObject priceObject = entry.getValue().getAsJsonObject();
 			Double instantSell = number(priceObject, "is");
-			Double sellOffer = number(priceObject, "ts");
 			Double instantBuy = number(priceObject, "ib");
-			Double buyOrder = number(priceObject, "tb");
-			Double price = firstNumber(
-				instantSell,
-				sellOffer,
-				instantBuy,
-				buyOrder
-			);
+			Double price = firstNumber(instantSell, instantBuy);
 			if (price == null) continue;
-			bazaarData.put(entry.getKey(), new BazaarPriceData(entry.getKey(), instantSell, sellOffer, instantBuy, buyOrder));
+			// Vyriv's ts is the lowest bid and tb is the highest ask, not best bid/ask.
+			// Order quotes come from the Hypixel book; null means "fall back to instant".
+			bazaarData.put(entry.getKey(), new BazaarPriceData(entry.getKey(), instantSell, null, instantBuy, null));
 			if (!prices.containsKey(entry.getKey())) {
 				prices.put(entry.getKey(), price);
 				sources.put(entry.getKey(), "bazaar");
 			}
 		}
+	}
+
+	private static void refreshHypixelBazaarOrders(Map<String, BazaarPriceData> bazaarData) {
+		if (bazaarData.isEmpty()) return;
+		try {
+			HttpRequest request = VyrivHttp.request(HYPIXEL_BAZAAR_URI)
+				.timeout(REQUEST_TIMEOUT)
+				.GET()
+				.build();
+			HttpResponse<String> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+			if (response.statusCode() < 200 || response.statusCode() >= 300) {
+				throw new IOException("Unexpected Hypixel bazaar response status: " + response.statusCode());
+			}
+			JsonElement parsed = JsonParser.parseString(response.body());
+			if (!parsed.isJsonObject()) {
+				throw new IOException("Unexpected Hypixel bazaar response shape");
+			}
+			applyHypixelBazaarOrders(parsed.getAsJsonObject(), bazaarData);
+		} catch (InterruptedException exception) {
+			Thread.currentThread().interrupt();
+			DungeonRunTracker.LOGGER.warn(
+				"[DRT] Failed to refresh Hypixel bazaar order prices; order mode will fall back to instant prices",
+				exception
+			);
+		} catch (Exception exception) {
+			DungeonRunTracker.LOGGER.warn(
+				"[DRT] Failed to refresh Hypixel bazaar order prices; order mode will fall back to instant prices",
+				exception
+			);
+		}
+	}
+
+	/**
+	 * Fills Order-mode quotes from the actual top of the Hypixel book. Hypixel names the
+	 * sell offers (asks) {@code buy_summary} and the buy orders (bids) {@code sell_summary}.
+	 */
+	static void applyHypixelBazaarOrders(JsonObject root, Map<String, BazaarPriceData> bazaarData) {
+		if (root == null || bazaarData == null) return;
+		JsonElement productsElement = root.get("products");
+		if (productsElement == null || !productsElement.isJsonObject()) return;
+		JsonObject products = productsElement.getAsJsonObject();
+		for (String itemId : List.copyOf(bazaarData.keySet())) {
+			JsonElement productElement = products.get(itemId);
+			if (productElement == null || !productElement.isJsonObject()) continue;
+			JsonObject product = productElement.getAsJsonObject();
+			BazaarPriceData current = bazaarData.get(itemId);
+			if (current == null) continue;
+			Double sellOffer = bestOrderPrice(array(product, "buy_summary"), true);
+			Double buyOrder = bestOrderPrice(array(product, "sell_summary"), false);
+			bazaarData.put(itemId, new BazaarPriceData(itemId, current.instantSell(), sellOffer, current.instantBuy(), buyOrder));
+		}
+	}
+
+	private static JsonArray array(JsonObject object, String key) {
+		JsonElement element = object.get(key);
+		return element != null && element.isJsonArray() ? element.getAsJsonArray() : null;
+	}
+
+	private static Double bestOrderPrice(JsonArray orders, boolean lowest) {
+		if (orders == null) return null;
+		Double best = null;
+		for (JsonElement order : orders) {
+			if (!order.isJsonObject()) continue;
+			Double price = number(order.getAsJsonObject(), "pricePerUnit");
+			if (price == null || price <= 0.0D) continue;
+			if (best == null || (lowest ? price < best : price > best)) best = price;
+		}
+		return best;
 	}
 
 	/** Reads a provider quote without treating zero or fractional coins as missing. */

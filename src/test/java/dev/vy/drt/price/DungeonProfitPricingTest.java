@@ -2,6 +2,7 @@ package dev.vy.drt.price;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.vy.drt.config.ChestCostBreakdown;
@@ -206,7 +207,7 @@ class DungeonProfitPricingTest {
 	void knownZeroSellPriceStillCompletesMixedChestWithExpensiveReward() throws Exception {
 		setStaticMap("itemIdToBazaarData", Map.of(
 			"RECOMBOBULATOR_3000",
-			new PriceCache.BazaarPriceData("RECOMBOBULATOR_3000", 8_682_555.3D, 5_000_000.0D, 8_981_698.6D, 9_350_000.0D),
+			new PriceCache.BazaarPriceData("RECOMBOBULATOR_3000", 8_682_555.3D, 8_760_000.0D, 8_981_698.6D, 8_500_000.0D),
 			"ENCHANTMENT_ULTIMATE_NO_PAIN_NO_GAIN_1",
 			new PriceCache.BazaarPriceData("ENCHANTMENT_ULTIMATE_NO_PAIN_NO_GAIN_1", 0.0D, 0.0D, 103.7D, 149.2D)
 		));
@@ -309,6 +310,116 @@ class DungeonProfitPricingTest {
 		assertEquals(0.0D, DungeonProfitPricing.resolveUnitPriceExact(entry, new DrtConfig()));
 		assertTrue(DungeonProfitPricing.hasKnownUnitPrice(entry, new DrtConfig()));
 		assertEquals(0.0D, prices.get("ENCHANTMENT_INFINITE_QUIVER_4"));
+	}
+
+	@Test
+	void vyrivBottomOfBookFieldsDoNotBecomeOrderQuotes() throws Exception {
+		Map<String, Double> prices = new HashMap<>();
+		Map<String, String> sources = new HashMap<>();
+		Map<String, PriceCache.BazaarPriceData> bazaar = new HashMap<>();
+		PriceCache.loadBazaar(JsonParser.parseString(
+			"{\"RECOMBOBULATOR_3000\":{\"ib\":10723591.4,\"is\":10070333.9,\"tb\":10726795.4,\"ts\":3900000}}"
+		).getAsJsonObject(), prices, sources, bazaar);
+		PriceCache.BazaarPriceData data = bazaar.get("RECOMBOBULATOR_3000");
+		assertNull(data.sellOffer());
+		assertNull(data.buyOrder());
+		assertEquals(10_070_333.9D, data.instantSell(), 0.0001D);
+		assertEquals(10_723_591.4D, data.instantBuy(), 0.0001D);
+
+		setStaticMap("itemIdToBazaarData", bazaar);
+		setStaticMap("itemIdToPrice", prices);
+		setStaticMap("itemIdToSource", sources);
+		DrtConfig config = new DrtConfig();
+		config.bazaarPriceMode = "ORDER";
+		DungeonLootEntry recomb = new DungeonLootEntry("Recombobulator 3000", "RECOMBOBULATOR_3000", 1);
+		assertEquals(10_070_333.9D, DungeonProfitPricing.resolveUnitPriceExact(recomb, config), 0.0001D);
+		assertEquals(10_723_591L, DungeonProfitPricing.resolveModifierCost("RECOMBOBULATOR_3000", config));
+	}
+
+	@Test
+	void bazaarCarryOverDropsPreviousOrderQuotesAndKeepsInstantPrices() throws Exception {
+		setStaticMap("itemIdToBazaarData", Map.of(
+			"RECOMBOBULATOR_3000",
+			new PriceCache.BazaarPriceData("RECOMBOBULATOR_3000", 100.0D, 110.0D, 200.0D, 95.0D)
+		));
+		setStaticMap("itemIdToPrice", Map.of("RECOMBOBULATOR_3000", 100.0D));
+		setStaticMap("itemIdToSource", Map.of("RECOMBOBULATOR_3000", "bazaar"));
+		Map<String, Double> prices = new HashMap<>();
+		Map<String, String> sources = new HashMap<>();
+		Map<String, PriceCache.BazaarPriceData> bazaar = new HashMap<>();
+
+		PriceCache.carryOverBazaar(prices, sources, bazaar);
+
+		PriceCache.BazaarPriceData data = bazaar.get("RECOMBOBULATOR_3000");
+		assertNull(data.sellOffer());
+		assertNull(data.buyOrder());
+		assertEquals(100.0D, data.instantSell(), 0.0001D);
+		assertEquals(200.0D, data.instantBuy(), 0.0001D);
+		assertEquals(100.0D, prices.get("RECOMBOBULATOR_3000"), 0.0001D);
+		assertEquals("bazaar", sources.get("RECOMBOBULATOR_3000"));
+	}
+
+	@Test
+	void hypixelOrderBookSuppliesBestBidAndAskForOrderMode() throws Exception {
+		Map<String, PriceCache.BazaarPriceData> bazaar = new HashMap<>();
+		bazaar.put("RECOMBOBULATOR_3000",
+			new PriceCache.BazaarPriceData("RECOMBOBULATOR_3000", 10_070_333.9D, null, 10_723_591.4D, null));
+		PriceCache.applyHypixelBazaarOrders(JsonParser.parseString(
+			"{\"products\":{\"RECOMBOBULATOR_3000\":{"
+				+ "\"buy_summary\":[{\"pricePerUnit\":10751999.5},{\"pricePerUnit\":10699999.7}],"
+				+ "\"sell_summary\":[{\"pricePerUnit\":3900000.0},{\"pricePerUnit\":10500006.8}]}}}"
+		).getAsJsonObject(), bazaar);
+
+		PriceCache.BazaarPriceData data = bazaar.get("RECOMBOBULATOR_3000");
+		assertEquals(10_070_333.9D, data.instantSell(), 0.0001D);
+		assertEquals(10_723_591.4D, data.instantBuy(), 0.0001D);
+		assertEquals(10_699_999.7D, data.sellOffer(), 0.0001D);
+		assertEquals(10_500_006.8D, data.buyOrder(), 0.0001D);
+
+		setStaticMap("itemIdToBazaarData", bazaar);
+		DrtConfig config = new DrtConfig();
+		config.bazaarPriceMode = "ORDER";
+		DungeonLootEntry recomb = new DungeonLootEntry("Recombobulator 3000", "RECOMBOBULATOR_3000", 1);
+		assertEquals(10_699_999.7D, DungeonProfitPricing.resolveUnitPriceExact(recomb, config), 0.0001D);
+		assertEquals(10_500_007L, DungeonProfitPricing.resolveModifierCost("RECOMBOBULATOR_3000", config));
+	}
+
+	@Test
+	void hypixelOrderBookFallsBackPerSideWhenTopQuoteIsMissing() throws Exception {
+		Map<String, PriceCache.BazaarPriceData> bazaar = new HashMap<>();
+		bazaar.put("ONLY_ASKS", new PriceCache.BazaarPriceData("ONLY_ASKS", 100.0D, null, 200.0D, null));
+		bazaar.put("ONLY_BIDS", new PriceCache.BazaarPriceData("ONLY_BIDS", 100.0D, null, 200.0D, null));
+		bazaar.put("ZERO_BIDS", new PriceCache.BazaarPriceData("ZERO_BIDS", 100.0D, null, 200.0D, null));
+		PriceCache.applyHypixelBazaarOrders(JsonParser.parseString(
+			"{\"products\":{"
+				+ "\"ONLY_ASKS\":{\"buy_summary\":[{\"pricePerUnit\":110.0}]},"
+				+ "\"ONLY_BIDS\":{\"buy_summary\":[],\"sell_summary\":[{\"pricePerUnit\":0.0},{\"pricePerUnit\":95.0}]},"
+				+ "\"ZERO_BIDS\":{\"buy_summary\":[],\"sell_summary\":[{\"pricePerUnit\":0.0}]}"
+				+ "}}"
+		).getAsJsonObject(), bazaar);
+
+		PriceCache.BazaarPriceData onlyAsks = bazaar.get("ONLY_ASKS");
+		assertEquals(110.0D, onlyAsks.sellOffer(), 0.0001D);
+		assertNull(onlyAsks.buyOrder());
+		PriceCache.BazaarPriceData onlyBids = bazaar.get("ONLY_BIDS");
+		assertNull(onlyBids.sellOffer());
+		assertEquals(95.0D, onlyBids.buyOrder(), 0.0001D);
+		PriceCache.BazaarPriceData zeroBids = bazaar.get("ZERO_BIDS");
+		assertNull(zeroBids.sellOffer());
+		assertNull(zeroBids.buyOrder());
+
+		setStaticMap("itemIdToBazaarData", bazaar);
+		DrtConfig config = new DrtConfig();
+		config.bazaarPriceMode = "ORDER";
+		assertEquals(110.0D, DungeonProfitPricing.resolveUnitPriceExact(
+			new DungeonLootEntry("Only Asks", "ONLY_ASKS", 1), config), 0.0001D);
+		assertEquals(200L, DungeonProfitPricing.resolveModifierCost("ONLY_ASKS", config));
+		assertEquals(100.0D, DungeonProfitPricing.resolveUnitPriceExact(
+			new DungeonLootEntry("Only Bids", "ONLY_BIDS", 1), config), 0.0001D);
+		assertEquals(95L, DungeonProfitPricing.resolveModifierCost("ONLY_BIDS", config));
+		assertEquals(100.0D, DungeonProfitPricing.resolveUnitPriceExact(
+			new DungeonLootEntry("Zero Bids", "ZERO_BIDS", 1), config), 0.0001D);
+		assertEquals(200L, DungeonProfitPricing.resolveModifierCost("ZERO_BIDS", config));
 	}
 
 	@Test

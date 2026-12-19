@@ -88,6 +88,10 @@
 8. **client 以外不要拉 Minecraft client 類別到 main**；反之測試也不啟動 client。
 9. **不要亂動 `RunHistoryLinks` 的唯讀投影**：它不應該寫回 stored record。
 10. **`DrtActivityPinger` 無法被使用者關閉**，和 `statsSyncEnabled` 無關；別在隱私說明裡講反。
+11. **Vyriv bazaar 的 `ts` / `tb` 不是 best bid/ask**：`ts` 是收購簿最低端、`tb` 是賣單簿最高端。
+    `PriceCache` 已忽略兩欄，Order 模式的 `sellOffer` / `buyOrder` 改由 Hypixel
+    `buy_summary` 最低 ask / `sell_summary` 最高 bid 補上；沒有報價時退回 instant。
+    不要把 `ts` / `tb` 接回價格計算。
 
 ## 已知不一致 / 技術債（2026-12-19 調查）
 

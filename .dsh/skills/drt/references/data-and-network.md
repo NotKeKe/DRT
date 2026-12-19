@@ -137,11 +137,12 @@ atomic move 取代。`HistoryBackups` 的 rolling / before-clear 備份獨立管
 exports/imports、dungeon player stats。`PriceCache`（`/v1/prices`）、`CosmeticsContentManager`
 （`/v1/cosmetics`）、`VyaddonsUpdateChecker`（`/v1/updates`）與 `DrtSessionAuth`
 （`/v1/drt/auth/*`）各自硬編碼 `https://api.vyriv.dev`，不受這個 property 影響；不要把
-`-Ddrt.api.url` 當成所有服務都能指向 localhost 的總開關。
+`-Ddrt.api.url` 當成所有服務都能指向 localhost 的總開關。`PriceCache` 另外硬編碼
+`https://api.hypixel.net/v2/skyblock/bazaar` 取得 Order 模式真正的訂單簿頂端。
 
 | 服務 | 端點 / 時機 | 備註 |
 |---|---|---|
-| 價格 | `GET https://api.vyriv.dev/v1/prices`，啟動時一次、之後每 10 分鐘 | `PriceCache` daemon thread；Coflnet `https://sky.coflnet.com/item/<tag>` 備援 |
+| 價格 | `GET https://api.vyriv.dev/v1/prices` + `GET https://api.hypixel.net/v2/skyblock/bazaar`，啟動時一次、之後每 10 分鐘 | `PriceCache` daemon thread；Coflnet `https://sky.coflnet.com/item/<tag>` 備援 |
 | 統計上傳 | `/v1/drt/stats/register`、`/v1/drt/stats/sync`、`/v1/drt/stats/me` | 預設 **開啟**（`statsSyncEnabled` + `statsSyncSinceEpochMillis` boundary） |
 | Session auth | `/v1/drt/auth/challenge`、`/exchange`、`/refresh` | 用 Mojang authlib joinServer proof；Minecraft access token 只給 Mojang，不送 Vyriv |
 | Activity presence | POST `/v1/drt/presence` | `DrtActivityPinger`：送帳號 UUID、mod/MC 版本；預設啟動時與每 10 分鐘（server 回應可調 5–60 分）；**無法被使用者關閉，獨立於統計分享** |
@@ -170,6 +171,16 @@ exports/imports、dungeon player stats。`PriceCache`（`/v1/prices`）、`Cosme
   `StatsSyncSchedule`、`StatsSyncResponse` 才是被測對象。
 - 網路結果通常在 background executor 完成，回 client thread 要 `client.execute(...)`
   （例如 `DrtStatsSync` 的 sync 完成後回 UI 的寫法可參考）；不要直接從 worker 碰 UI / screen。
+
+**Vyriv bazaar 報價的方向**：`is` / `ib` 是 Hypixel `quick_status` 的加權瞬賣／瞬買均價，
+對應 DRT 的 `instantSell` / `instantBuy`。Vyriv 的 `ts` / `tb` 則是訂單簿另一端（最低收購單／
+最高賣單），**不是 top of book**；Order 模式若拿它們當 sell offer／buy order，會把 loot 估值
+拉到極低、把材料成本推到極高（例如 Recombobulator 的 `ts` 可能是 3.9m）。
+
+`PriceCache` 不讀 `ts` / `tb`。Order 模式的 `sellOffer` 從 Hypixel `buy_summary` 選最低
+`pricePerUnit`（best ask），`buyOrder` 從 `sell_summary` 選最高 `pricePerUnit`（best bid）——
+Hypixel 這兩個欄位的命名方向是反直覺的。Hypixel 請求失敗或該品項缺某一側報價時，欄位留
+`null`，Order 模式退回 instant 報價；不要為了備援把 `ts` / `tb` 接回去。
 
 ## 相關 helper
 

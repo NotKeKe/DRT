@@ -17,7 +17,7 @@ A Hypixel SkyBlock Fabric mod that tracks Catacombs and Kuudra runs, chest loot,
 - **Loot logging** for reward chests, with cost, items, profit, and run association
 - **Croesus support** for run linking, profit overlay, and reward-chest browsing in the Dungeon Hub
 - **Fancy Menu** (optional) replaces reward-chest inventories with DRT's reward panel
-- **Live pricing** from the Vyriv price API, with Coflnet as fallback when needed
+- **Live pricing** from the Vyriv price API, with Hypixel order-book quotes for Order pricing and Coflnet as fallback when needed
 - **HUD overlays** with presets, custom layouts, scale, visibility modes, and moveable positioning
 - **Themes** for the DRT window, with discovery of user-added theme files
 - **Statistics Sharing** uploads DRT-captured runs and chests to Vyriv services when enabled
