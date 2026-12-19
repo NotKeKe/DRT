@@ -59,14 +59,19 @@ DrtScreen / DungeonRunTrackerFeature。
 
 ### Loot 摘要列
 
-- Loot 分頁的 `drawHeader` 目前等分五欄：`Total Cost`、`Total Value`、`Total Profit`、`ROI`、
-  `Profit/hr`（最右）。前四欄由 `filterSelection()` 加總 visible realised records；
-  `Profit/hr` 由 `LootProfitRate.summarize(tabRunEntries)` 計算。
-- `Profit/hr` 以 linked `DungeonRunCompletionRecord` 的 `RunHistoryLinks.runTime` 為分母：
-  同一 run 的多個 purchased chests 利潤相加、run time 只算一次；offer-only、未連結或
-  沒有可用 time 的 run 不進分子／分母，partial timing 會用橘色顯示並在 tooltip 註明
-  `timed/total` runs。完全沒有可用時間顯示 `N/A`；利潤資料不完整顯示 `Incomplete`。
-  新 UI 欄位要同步滑鼠 hover target 寬度（五欄時 ROI 只佔 `colW`，最後一欄佔剩餘寬度）。
+- Loot 分頁的 `drawHeader` 面板高 `HEADER_H = HEADER_ROW_H * 2`（上下各 30）。上排四欄
+  `Total Cost`、`Total Value`、`Total Profit`、`ROI` 由 `filterSelection()` 加總 visible
+  realised records；下排三欄 `Profit/run`、`Profit/hr`、`Avg Run Time` 由
+  `LootProfitRate.summarize(tabRunEntries)` 計算。
+- `LootProfitRate` 以 linked `DungeonRunCompletionRecord` identity 分組；同一 run 的多個
+  purchased chests 利潤相加、run 只計一次，offer-only 不計。`Profit/run` 用全部 realised
+  runs（含 untimed／unlinked）的已知利潤除以 run 數；任一 realised chest 利潤不完整顯示
+  `Incomplete`。`Profit/hr` 只用有 `RunHistoryLinks.runTime` 的 linked timed runs 的利潤與
+  時間，partial timing 用橘色並在 tooltip 註明 `timed/total`。`Avg Run Time` 為 timed runs
+  的總時間除以 timed run 數，partial timing 同為橘色，無可用時間顯示 `N/A`。
+- 上排 hover target 寬度以 `topColW = w / 4` 計算（ROI 覆蓋右側餘寬），下排以
+  `bottomColW = w / 3`（第三欄覆蓋餘寬），兩排各自高 `HEADER_ROW_H`；改欄位時要同步
+  hover target 與分隔線。
 
 ## HUD overlay
 

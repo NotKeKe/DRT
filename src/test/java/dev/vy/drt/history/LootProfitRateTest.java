@@ -12,23 +12,27 @@ import org.junit.jupiter.api.Test;
 
 class LootProfitRateTest {
 	@Test
-	void computesProfitPerRecordedRunHour() {
+	void computesPerRunAndPerHourRatesFromOneTimedRun() {
 		DungeonRunCompletionRecord completion = completion("run-1", 1_800_000L, true);
 		DungeonRunRecord record = record(10_000L, 1_200_000L);
 
 		LootProfitRate.Summary summary = LootProfitRate.summarize(List.of(entry("chest-1", record, completion)));
 
-		assertEquals(Long.valueOf(2_400_000L), summary.coinsPerHour());
-		assertEquals(1_200_000L, summary.profitCoins());
-		assertEquals(1_800_000L, summary.runTimeMs());
-		assertEquals(1, summary.timedRuns());
 		assertEquals(1, summary.totalRuns());
-		assertTrue(summary.profitComplete());
+		assertEquals(1, summary.timedRuns());
+		assertEquals(1_800_000L, summary.runTimeMs());
+		assertEquals(Long.valueOf(1_800_000L), summary.averageRunTimeMs());
+		assertEquals(1_200_000L, summary.realisedProfitCoins());
+		assertTrue(summary.realisedProfitComplete());
+		assertEquals(Long.valueOf(1_200_000L), summary.coinsPerRun());
+		assertEquals(Long.valueOf(2_400_000L), summary.coinsPerHour());
+		assertEquals(1_200_000L, summary.timedProfitCoins());
+		assertTrue(summary.timedProfitComplete());
 		assertFalse(summary.partialTiming());
 	}
 
 	@Test
-	void sharesOneRunDurationAcrossMultiplePurchasedChests() {
+	void sharesOneRunAcrossMultiplePurchasedChests() {
 		DungeonRunCompletionRecord completion = completion("run-1", 1_800_000L, true);
 		DungeonRunRecord bedrock = record(10_000L, 800_000L);
 		DungeonRunRecord emerald = record(20_000L, 400_000L);
@@ -38,14 +42,16 @@ class LootProfitRateTest {
 			entry("emerald", emerald, completion)
 		));
 
-		assertEquals(Long.valueOf(2_400_000L), summary.coinsPerHour());
-		assertEquals(1_200_000L, summary.profitCoins());
-		assertEquals(1, summary.timedRuns());
 		assertEquals(1, summary.totalRuns());
+		assertEquals(1, summary.timedRuns());
+		assertEquals(1_200_000L, summary.realisedProfitCoins());
+		assertEquals(Long.valueOf(1_200_000L), summary.coinsPerRun());
+		assertEquals(Long.valueOf(2_400_000L), summary.coinsPerHour());
+		assertEquals(Long.valueOf(1_800_000L), summary.averageRunTimeMs());
 	}
 
 	@Test
-	void ignoresOfferOnlyRowsAndTracksUntimedRunsAsPartial() {
+	void profitPerRunIncludesUntimedAndUnlinkedRunsWhileHourRateUsesTimedRunsOnly() {
 		DungeonRunCompletionRecord timed = completion("run-timed", 1_800_000L, true);
 		DungeonRunCompletionRecord untimed = completion("run-untimed", 1_800_000L, false);
 		DungeonRunCompletionRecord offeredOnly = completion("run-offer", 1_800_000L, true);
@@ -62,27 +68,50 @@ class LootProfitRateTest {
 				List.of(new LootHistoryProjection.ChestOption(offeredChest, false)), List.of())
 		));
 
-		assertEquals(Long.valueOf(2_000_000L), summary.coinsPerHour());
-		assertEquals(1_000_000L, summary.profitCoins());
-		assertEquals(1_800_000L, summary.runTimeMs());
-		assertEquals(1, summary.timedRuns());
 		assertEquals(3, summary.totalRuns());
+		assertEquals(1, summary.timedRuns());
 		assertTrue(summary.partialTiming());
-		assertTrue(summary.profitComplete());
+		assertEquals(9_000_000L, summary.realisedProfitCoins());
+		assertTrue(summary.realisedProfitComplete());
+		assertEquals(Long.valueOf(3_000_000L), summary.coinsPerRun());
+		assertEquals(1_000_000L, summary.timedProfitCoins());
+		assertTrue(summary.timedProfitComplete());
+		assertEquals(Long.valueOf(2_000_000L), summary.coinsPerHour());
+		assertEquals(Long.valueOf(1_800_000L), summary.averageRunTimeMs());
 	}
 
 	@Test
-	void reportsNoRateWhenNoSelectedRunHasUsableTime() {
+	void averagesRunTimeAcrossTimedRunsOnly() {
+		DungeonRunCompletionRecord shortRun = completion("run-short", 1_800_000L, true);
+		DungeonRunCompletionRecord longRun = completion("run-long", 3_600_000L, true);
+		DungeonRunCompletionRecord untimed = completion("run-untimed", 1_800_000L, false);
+
+		LootProfitRate.Summary summary = LootProfitRate.summarize(List.of(
+			entry("short", record(10_000L, 100_000L), shortRun),
+			entry("long", record(20_000L, 200_000L), longRun),
+			entry("untimed", record(30_000L, 300_000L), untimed)
+		));
+
+		assertEquals(3, summary.totalRuns());
+		assertEquals(2, summary.timedRuns());
+		assertEquals(5_400_000L, summary.runTimeMs());
+		assertEquals(Long.valueOf(2_700_000L), summary.averageRunTimeMs());
+		assertTrue(summary.partialTiming());
+	}
+
+	@Test
+	void reportsUnavailableTimeMetricsWithoutUsableRunTime() {
 		DungeonRunCompletionRecord untimed = completion("run-untimed", 1_800_000L, false);
 		DungeonRunRecord record = record(10_000L, 1_000_000L);
 
 		LootProfitRate.Summary summary = LootProfitRate.summarize(List.of(entry("chest", record, untimed)));
 
 		assertNull(summary.coinsPerHour());
-		assertFalse(summary.available());
+		assertNull(summary.averageRunTimeMs());
 		assertEquals(0, summary.timedRuns());
 		assertEquals(1, summary.totalRuns());
 		assertTrue(summary.partialTiming());
+		assertEquals(Long.valueOf(1_000_000L), summary.coinsPerRun());
 	}
 
 	@Test
@@ -99,8 +128,14 @@ class LootProfitRateTest {
 		));
 
 		assertEquals(Long.valueOf(-200_000L), lossSummary.coinsPerHour());
-		assertTrue(lossSummary.profitComplete());
-		assertFalse(unknownSummary.profitComplete());
+		assertEquals(Long.valueOf(-100_000L), lossSummary.coinsPerRun());
+		assertTrue(lossSummary.realisedProfitComplete());
+		assertTrue(lossSummary.timedProfitComplete());
+		assertFalse(unknownSummary.realisedProfitComplete());
+		assertFalse(unknownSummary.timedProfitComplete());
+		assertEquals(2, unknownSummary.totalRuns());
+		assertEquals(2, unknownSummary.timedRuns());
+		assertEquals(Long.valueOf(100_000L), unknownSummary.coinsPerRun());
 	}
 
 	private static DungeonRunCompletionRecord completion(String sessionId, long timeMs, boolean plausible) {

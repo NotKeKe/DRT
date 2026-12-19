@@ -7,25 +7,27 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Profit per recorded run hour for the Loot rows currently in view.
- * Multiple chests from one run share that run's duration and profit is summed once per timed run.
- * Runs without a usable duration are tracked as untimed and never padded with zero time.
+ * Per-run, per-hour, and duration summaries for the Loot rows currently in view.
+ * Multiple chests from one run share that run's identity and duration; offer-only rows are ignored.
  */
 public final class LootProfitRate {
 	public record Summary(
-		Long coinsPerHour,
-		long profitCoins,
-		long runTimeMs,
-		int timedRuns,
 		int totalRuns,
-		boolean profitComplete
+		int timedRuns,
+		long runTimeMs,
+		long realisedProfitCoins,
+		boolean realisedProfitComplete,
+		Long coinsPerRun,
+		long timedProfitCoins,
+		boolean timedProfitComplete,
+		Long coinsPerHour
 	) {
-		public boolean available() {
-			return coinsPerHour != null;
-		}
-
 		public boolean partialTiming() {
 			return timedRuns < totalRuns;
+		}
+
+		public Long averageRunTimeMs() {
+			return timedRuns == 0 || runTimeMs <= 0L ? null : runTimeMs / timedRuns;
 		}
 	}
 
@@ -39,25 +41,31 @@ public final class LootProfitRate {
 
 	public static Summary summarize(List<LootHistoryProjection.RunEntry> entries) {
 		if (entries == null || entries.isEmpty()) {
-			return new Summary(null, 0L, 0L, 0, 0, true);
+			return new Summary(0, 0, 0L, 0L, true, null, 0L, true, null);
 		}
 
 		Map<DungeonRunCompletionRecord, LinkedRun> linked = new IdentityHashMap<>();
 		int unlinkedRuns = 0;
+		long realisedProfitCoins = 0L;
+		boolean realisedProfitComplete = true;
 		for (LootHistoryProjection.RunEntry entry : entries) {
 			if (entry == null || entry.realisedRecords().isEmpty()) continue;
 			DungeonRunCompletionRecord completion = entry.completion();
+			LinkedRun linkedRun = null;
 			if (completion == null) {
 				unlinkedRuns++;
-				continue;
+			} else {
+				linkedRun = linked.computeIfAbsent(completion, ignored -> new LinkedRun());
 			}
-			LinkedRun run = linked.computeIfAbsent(completion, ignored -> new LinkedRun());
 			for (DungeonRunRecord record : entry.realisedRecords()) {
 				if (record == null) continue;
-				if (record.hasKnownProfit()) {
-					run.profitCoins += record.chestProfitCoins;
-				} else {
-					run.profitComplete = false;
+				boolean knownProfit = record.hasKnownProfit();
+				long profit = knownProfit ? record.chestProfitCoins : 0L;
+				realisedProfitCoins += profit;
+				realisedProfitComplete &= knownProfit;
+				if (linkedRun != null) {
+					linkedRun.profitCoins += profit;
+					linkedRun.profitComplete &= knownProfit;
 				}
 			}
 		}
@@ -65,20 +73,22 @@ public final class LootProfitRate {
 		int totalRuns = unlinkedRuns + linked.size();
 		int timedRuns = 0;
 		long runTimeMs = 0L;
-		long profitCoins = 0L;
-		boolean profitComplete = true;
+		long timedProfitCoins = 0L;
+		boolean timedProfitComplete = true;
 		for (Map.Entry<DungeonRunCompletionRecord, LinkedRun> entry : linked.entrySet()) {
 			RunHistoryLinks.RunTime time = RunHistoryLinks.runTime(entry.getKey());
 			if (time == null) continue;
 			timedRuns++;
 			runTimeMs += time.millis();
-			profitCoins += entry.getValue().profitCoins;
-			profitComplete &= entry.getValue().profitComplete;
+			timedProfitCoins += entry.getValue().profitCoins;
+			timedProfitComplete &= entry.getValue().profitComplete;
 		}
 
+		Long coinsPerRun = totalRuns == 0 ? null : realisedProfitCoins / totalRuns;
 		Long coinsPerHour = timedRuns == 0 || runTimeMs <= 0L
 			? null
-			: Math.round(profitCoins * 3_600_000.0D / runTimeMs);
-		return new Summary(coinsPerHour, profitCoins, runTimeMs, timedRuns, totalRuns, profitComplete);
+			: Math.round(timedProfitCoins * 3_600_000.0D / runTimeMs);
+		return new Summary(totalRuns, timedRuns, runTimeMs, realisedProfitCoins, realisedProfitComplete,
+			coinsPerRun, timedProfitCoins, timedProfitComplete, coinsPerHour);
 	}
 }

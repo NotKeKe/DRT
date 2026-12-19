@@ -9,7 +9,7 @@
 - client 相關測試只測純 helper（layout、theme、search policy、pricing 等），不會啟動
   Minecraft client。不要在 unit test 建立整個 `DrtScreen` / `DungeonRunTrackerFeature`。
 - 測試執行會出現 Unsafe / LWJGL warning，是正常的。
-- 基準（2026-12-19，三個版本皆同）：104 個測試類、471 個 `@Test`、0 failures；
+- 基準（2026-12-19，三個版本皆同）：104 個測試類、472 個 `@Test`、0 failures；
   三版 `build` 成功。加測試後請更新 skill 的數字。
 - 執行：
   - 全部三版：`.\gradlew.bat :26.1.2:test :26.2:test :26.3:test`
