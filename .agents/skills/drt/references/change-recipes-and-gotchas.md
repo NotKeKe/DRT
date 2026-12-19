@@ -102,7 +102,7 @@
 3. **`build.obf.gradle.kts` 沒被引用**：不是 `settings.gradle.kts` 的子專案，CI 也不用；
    和現行 `build.gradle.kts`（Loom `splitEnvironmentSourceSets`）是不同世代設定。
    除非任務就是要處理舊 obf build，否則不要改。
-4. **版本標示已同步（2026-12-19，-3 尚未發 Release）**：README stable 是 `v2026.12.19-3`，
+4. **版本標示已同步（2026-12-19，`v2026.12.19-3` 已發布 Latest Release）**：README stable 是 `v2026.12.19-3`，
    `gradle.properties` 的 `mod_version` 是 `2026.12.19-3`，建置產物是 `2026.12.19-3+<mc>`。
    release tag 可帶 `v`，但 Fabric mod version 不可；release workflow 會剝除開頭的 `v`。
 5. **沒有 bundled cosmetics 清單**：`CosmeticsContentManager` 讀
