@@ -1,6 +1,7 @@
 ﻿<!-- [![Join the Discord](https://img.shields.io/discord/1487928162636533871?label=Join%20the%20Discord&logo=discord&color=5865F2&logoColor=white)](https://discord.gg/R5NdTVRDpb) -->
 
-> [!WARNING] This is NOT the official DRT so if you download the mod from this repo, please DO NOT report any bugs to upstream.
+> [!WARNING]
+> This is NOT the official DRT so if you download the mod from this repo, please DO NOT report any bugs to upstream.
 
 # DungeonRunTracker [DRT]
 
