@@ -43,6 +43,7 @@ import dev.vy.drt.tracking.DetectionSource;
 import dev.vy.drt.tracking.DiagnosticIncident;
 import dev.vy.drt.tracking.DiagnosticRecorder;
 import dev.vy.drt.tracking.DiagnosticSeverity;
+import dev.vy.drt.tracking.DungeonPresence;
 import dev.vy.drt.tracking.EvidenceStrength;
 import dev.vy.drt.tracking.EnchantedBookIdentity;
 import dev.vy.drt.tracking.KuudraChatLines;
@@ -3883,7 +3884,9 @@ public final class DungeonRunTrackerFeature {
 		if (detectedKuudraTier == DungeonFloor.UNKNOWN) detectedKuudraTier = detectKuudraTierFromLines(tabLines);
 		boolean tierImpliesKuudra = detectedKuudraTier != DungeonFloor.UNKNOWN
 				&& (wasKuudra || currentRunActive || inCrimsonIsle || isKuudra(scoreboardLines) || isKuudra(tabLines));
-		insideDungeon = isDungeon(scoreboardLines) || isDungeonTab(tabLines) || now <= dungeonSignalUntilMillis;
+		boolean explicitDungeon = isDungeon(scoreboardLines) || isDungeonTab(tabLines);
+		if (inDungeonHub && !explicitDungeon) dungeonSignalUntilMillis = 0L;
+		insideDungeon = DungeonPresence.insideDungeon(explicitDungeon, inDungeonHub, now, dungeonSignalUntilMillis);
 		insideKuudra = tierImpliesKuudra || isKuudra(scoreboardLines) || isKuudra(tabLines) || now <= kuudraSignalUntilMillis;
 		// Only while the instance itself is confirmed; the grace window after leaving must not pick up hub parties.
 		boolean confirmedDungeon = isDungeon(scoreboardLines) || isDungeonTab(tabLines);

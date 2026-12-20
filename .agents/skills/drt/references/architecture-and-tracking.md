@@ -188,6 +188,10 @@ AUTHORITATIVE_INTERNAL_IDENTITY(10)
   舊 pending owner flush 完，才能把 pending owner 換成新 run，否則獎勵會被記到下一場。
   `LootHistoryProjection` 對已 realised 的胸種不再加入同標題 offer（即使 preview loot 不同），
   避免同名 tabs 重複顯示 `Gold #151` 與 `Gold`。
+- **Dungeon Hub 覆寫進場 grace**：`DUNGEON_SIGNAL_GRACE_MS` 是 15 秒，不能讓它蓋過已確認的
+  Dungeon Hub；`DungeonPresence.insideDungeon(...)` 在 `inDungeonHub` 為 true 且沒有明確
+  dungeon scoreboard／tab 訊號時回 false，feature 同時把殘留的 `dungeonSignalUntilMillis`
+  清零，避免 hub 內查看 Croesus 歷史被當成 active dungeon context。
 
 ## 提交與去重
 
