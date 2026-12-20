@@ -7,7 +7,7 @@
 
 A Hypixel SkyBlock Fabric mod that tracks Catacombs and Kuudra runs, chest loot, and profit.
 
-**Current stable release:** `v2026.12.19-3` (`2026.12.19-3+26.2` / `2026.12.19-3+26.3`)
+**Current stable release:** `v2026.12.20` (`2026.12.20+26.2` / `2026.12.20+26.3`)
 
 ## Screenshots
 
@@ -51,8 +51,8 @@ The HUD is hidden while chat is open. In the player inventory it is drawn above 
 1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft **26.2** or **26.3**
 2. Install [Fabric API](https://modrinth.com/mod/fabric-api)
 3. Drop the matching jar into your `mods/` folder:
-   - `DungeonRunTracker-2026.12.19-3+26.2.jar`
-   - `DungeonRunTracker-2026.12.19-3+26.3.jar`
+   - `DungeonRunTracker-2026.12.20+26.2.jar`
+   - `DungeonRunTracker-2026.12.20+26.3.jar`
 
 ## Requirements
 

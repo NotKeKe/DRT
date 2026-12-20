@@ -10,7 +10,7 @@ DRT/
 ├─ build.obf.gradle.kts             舊的 remap/obf build；沒有任何地方引用（見 build-and-versions）
 ├─ settings.gradle.kts               Stonecutter 三個版本、vcsVersion = 26.2
 ├─ stonecutter.gradle.kts            active "26.2" 與版本替換規則
-├─ gradle.properties                 mod_version=2026.12.19-3、maven_group=dev.vy.drt、JVM 參數
+├─ gradle.properties                 mod_version=2026.12.20、maven_group=dev.vy.drt、JVM 參數
 ├─ versions/<mc>/gradle.properties   MC / loader / Fabric API / ModMenu / java 設定
 ├─ src/main/java/dev/vy/drt/         與 Minecraft client 無關的核心（main source set）
 │  ├─ DungeonRunTracker.java         ModInitializer：load config、啟動 PriceCache
