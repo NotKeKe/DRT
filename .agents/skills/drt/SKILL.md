@@ -52,7 +52,7 @@ description: "DungeonRunTracker (DRT) 專案開發指南。Use when working in t
 | 進遊戲手動驗證 | `.\gradlew.bat :26.2:runClient` |
 | 反編譯 Minecraft 查 API | `.\gradlew.bat :26.2:genSources` |
 
-基準：2026-12-20 在三個子專案各跑出 481 tests / 0 failures，三版 build 成功
+基準：2026-12-22 在三個子專案各跑出 484 tests / 0 failures，`26.2`、`26.3` build 成功
 （`mod_version=2026.12.20`）。第一次建置會下載 Gradle 9.5.0、Minecraft、Fabric API，可能數分鐘。
 JDK 需求是 **Java 25**（不是 21）；這台機器已安裝 Temurin 25.0.5.1，路徑與細節見
 `references/build-and-versions.md`。

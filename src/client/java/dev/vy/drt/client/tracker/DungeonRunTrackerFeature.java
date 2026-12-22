@@ -3215,6 +3215,7 @@ public final class DungeonRunTrackerFeature {
 
 	private boolean isCroesusMainMenuTitle(String normalizedTitle) {
 		if (normalizedTitle == null || normalizedTitle.isBlank()) return false;
+		if (RewardMenuTitles.isPlayerProfileTitle(normalizedTitle)) return false;
 		if (normalizedTitle.equals("VESUVIUS") || normalizedTitle.contains("VESUVIUS")) return true;
 		if (normalizedTitle.equals("CROESUS")
 				|| normalizedTitle.equals("CROESUS CHEST")
@@ -3227,6 +3228,7 @@ public final class DungeonRunTrackerFeature {
 
 	private boolean isCroesusChestListTitle(String normalizedTitle) {
 		if (normalizedTitle == null || normalizedTitle.isBlank()) return false;
+		if (RewardMenuTitles.isPlayerProfileTitle(normalizedTitle)) return false;
 		if (isCroesusMainMenuTitle(normalizedTitle)) return false;
 		if (canonicalRewardChestTitle(normalizedTitle) != null) return false;
 		return isRewardsMenuTitle(normalizedTitle)
@@ -4129,6 +4131,9 @@ public final class DungeonRunTrackerFeature {
 
 	private void rememberRunContextFromMenuTitle(String normalizedTitle, long now) {
 		if (normalizedTitle == null || normalizedTitle.isBlank()) return;
+		// Only reward screens may describe the run from their title. Player-profile viewers and
+		// other containers can embed any player name (e.g. "HateKuudra's Profile").
+		if (!RewardMenuTitles.isRewardMenuTitle(normalizedTitle, insideKuudra)) return;
 		DungeonFloor kuudraTier = hasKuudraTierTextContext(normalizedTitle)
 				? detectKuudraTierFromLine(normalizedTitle, normalizedTitle.contains("KUUDRA") || insideKuudra || isCurrentFloorKuudra())
 				: DungeonFloor.UNKNOWN;
@@ -4775,11 +4780,15 @@ public final class DungeonRunTrackerFeature {
 
 	private boolean isKuudraRewardContext(String normalizedTitle) {
 		if (normalizedTitle != null && !normalizedTitle.isBlank()) {
+			if (RewardMenuTitles.isPlayerProfileTitle(normalizedTitle)) return false;
 			// Free and Paid chests exist only in Kuudra. The GUI title is often just that,
 			// including after the hollow scoreboard is gone or the chest is opened from Croesus.
 			if (KuudraKeyShopLore.isKuudraChestTitle(normalizedTitle)) return true;
+			// Reward previews may carry a duplicated "Chest" ("Paid Chest Chest").
+			String canonicalTitle = canonicalRewardChestTitle(normalizedTitle);
+			if (canonicalTitle != null && KuudraKeyShopLore.isKuudraChestTitle(canonicalTitle)) return true;
 			if (normalizedTitle.contains("VESUVIUS")) return true;
-			if (normalizedTitle.contains("KUUDRA") && !normalizedTitle.contains("CATACOMBS")) return true;
+			if (RewardMenuTitles.isKuudraRewardMenu(normalizedTitle)) return true;
 			// Croesus / Catacombs reward menus are dungeon chests even if Kuudra state is sticky.
 			if (normalizedTitle.contains("CROESUS") || normalizedTitle.contains("CATACOMBS")) return false;
 		}
@@ -5316,6 +5325,7 @@ public final class DungeonRunTrackerFeature {
 	// "TIER V" alone also appears in minion craft broadcasts and other island chat.
 	private boolean hasKuudraTierTextContext(String line) {
 		if (line == null || line.isBlank()) return false;
+		if (RewardMenuTitles.isPlayerProfileTitle(line)) return false;
 		if (line.contains("KUUDRA") || line.contains("HOLLOW")) return true;
 		if (line.contains("MINION")) return false;
 		return insideKuudra || inCrimsonIsle;
@@ -5635,6 +5645,7 @@ public final class DungeonRunTrackerFeature {
 
 	private DungeonFloor rewardContextFloorFromTitle(String normalizedTitle) {
 		if (normalizedTitle == null || normalizedTitle.isBlank()) return DungeonFloor.UNKNOWN;
+		if (RewardMenuTitles.isPlayerProfileTitle(normalizedTitle)) return DungeonFloor.UNKNOWN;
 		DungeonFloor kuudraTier = detectKuudraTierFromLine(normalizedTitle, normalizedTitle.contains("KUUDRA"));
 		if (kuudraTier != DungeonFloor.UNKNOWN) return kuudraTier;
 		return detectFloorFromLine(normalizedTitle);
@@ -6170,18 +6181,7 @@ public final class DungeonRunTrackerFeature {
 	}
 
 	private boolean isRewardsMenuTitle(String normalizedTitle) {
-		return RewardMenuTitles.isCatacombsRewardMenu(normalizedTitle)
-				|| normalizedTitle.contains("KUUDRA")
-				|| (insideKuudra && !isPlayerStorageTitle(normalizedTitle)
-					&& (normalizedTitle.contains("REWARD") || normalizedTitle.contains("CHEST")));
-	}
-
-	private static boolean isPlayerStorageTitle(String normalizedTitle) {
-		return normalizedTitle.equals("CHEST")
-				|| normalizedTitle.equals("LARGE CHEST")
-				|| normalizedTitle.startsWith("ENDER CHEST")
-				|| normalizedTitle.contains("BACKPACK")
-				|| normalizedTitle.contains("MINION");
+		return RewardMenuTitles.isRewardMenuTitle(normalizedTitle, insideKuudra);
 	}
 
 	private Long parseChestCost(ItemStack stack) {

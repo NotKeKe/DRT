@@ -149,6 +149,10 @@ AUTHORITATIVE_INTERNAL_IDENTITY(10)
   run/chest 狀態可變為 `CONFLICTED`。不要把弱的資料 hard-code 成能蓋掉強證據。
 - `PLAYER_INVENTORY` 來源的證據不能設定 run floor / mode / chest cost（`TrackerInvariant`
   會記錄）。位置、最近玩的樓層、物品欄只是低強度線索，不是 owner 證明。
+- 容器標題只是弱證據：`RewardMenuTitles` 只接受已知的獎勵選單形狀（Catacombs run view、
+  `Kuudra - <tier>`）；玩家 profile viewer（例如 `HateKuudra's Profile`）或任何含 `PROFILE`
+  的標題永不進入 chest / loot / Croesus / fancy-menu 流程，也不能用標題推論 run context。
+  不要再用裸 `title.contains("KUUDRA")` 判斷獎勵寶箱。
 - 沒有 owner 的寶箱是 `ORPHANED`，不是「自動發明一次 run」。沒有證據就是未知；
   不要把未知當成 0、空字串或上一筆的值。
 - 已 `COMPLETED` 的 run 與 `COMMITTED` 的 chest 不可再被證據改寫；
