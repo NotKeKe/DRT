@@ -43,8 +43,8 @@ PowerShell / cmd 用 `gradlew.bat`；Linux/macOS 改成 `./gradlew`。
 - `runClient` 不會幫你處理 Minecraft 帳號/環境；要手動確認。
 - Gradle 測試 JVM 的 `Unsafe` / LWJGL warning 是環境雜訊，不是測試失敗。
 
-**最新驗證（2026-12-22，`master` 加上 reward-title gate 修正，版本仍為 `v2026.12.20`）**：
-26.1.2、26.2、26.3 各 **484 tests / 106 test classes / 0 failures**；
+**最新驗證（2026-12-25，`master` 加上 disc alias／舊 loot 修復，版本仍為 `v2026.12.20`）**：
+26.1.2、26.2、26.3 各 **489 tests / 107 test classes / 0 failures**；
 `:26.2:build :26.3:build` 成功，jar 皆為 `2026.12.20+<mc>`。
 測試輸出有 35 個 replay fixture；總 Java 檔 317（main 100、client 107、test 110）。
 

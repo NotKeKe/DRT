@@ -293,17 +293,41 @@ public final class ManualLootSuggestions {
 
 	private static String resolveItemId(String displayName) {
 		if (displayName == null || displayName.isBlank()) return "";
+		String alias = strictItemIdForDisplayName(displayName);
+		if (alias != null) return alias;
+		String bookId = resolveEnchantedBookId(displayName);
+		if (bookId != null) return bookId;
 		String normalized = normalizeName(displayName);
 		if (normalized.startsWith("SHINY ")) {
 			normalized = normalized.substring("SHINY ".length()).trim();
 		}
-		String alias = DISPLAY_ALIASES.get(normalized);
-		if (alias != null) return alias;
-		String bookId = resolveEnchantedBookId(displayName);
-		if (bookId != null) return bookId;
 		String generated = generatedItemId(normalized);
 		if (PriceCache.containsItemId(generated)) return generated;
 		return generated;
+	}
+
+	/** Strict display-name alias lookup for known IDs; unknown names return null instead of a guess. */
+	public static String strictItemIdForDisplayName(String displayName) {
+		if (displayName == null || displayName.isBlank()) return null;
+		String normalized = normalizeName(displayName);
+		if (normalized.startsWith("SHINY ")) {
+			normalized = normalized.substring("SHINY ".length()).trim();
+		}
+		return DISPLAY_ALIASES.get(normalized);
+	}
+
+	/**
+	 * Master Mode disc drops use numbered Hypixel/NEU IDs. The display names look alike, so an
+	 * unnumbered alias silently misses every price in the API.
+	 */
+	public static Map<String, String> dungeonDiscAliases() {
+		return Map.of(
+			"DUNGEON DISC", "DUNGEON_DISC_1",
+			"CLOWN DISC", "DUNGEON_DISC_2",
+			"WATCHER DISC", "DUNGEON_DISC_3",
+			"OLD DISC", "DUNGEON_DISC_4",
+			"NECRON DISC", "DUNGEON_DISC_5"
+		);
 	}
 
 	private static String resolveEnchantedBookId(String itemName) {
@@ -390,10 +414,7 @@ public final class ManualLootSuggestions {
 		aliases.put("STORM THE FISH", "STORM_THE_FISH");
 		aliases.put("MAXOR THE FISH", "MAXOR_THE_FISH");
 		aliases.put("GOLDOR THE FISH", "GOLDOR_THE_FISH");
-		aliases.put("DUNGEON DISC", "DUNGEON_DISC");
-		aliases.put("CLOWN DISC", "CLOWN_DISC");
-		aliases.put("WATCHER DISC", "WATCHER_DISC");
-		aliases.put("NECRON DISC", "NECRON_DISC");
+		aliases.putAll(dungeonDiscAliases());
 		aliases.put("NECROMANCER'S BROOCH", "NECROMANCER_BROOCH");
 		aliases.put("NECROMANCERS BROOCH", "NECROMANCER_BROOCH");
 		aliases.put("HOT POTATO BOOK", "HOT_POTATO_BOOK");

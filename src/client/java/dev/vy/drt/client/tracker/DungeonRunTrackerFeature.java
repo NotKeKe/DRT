@@ -36,6 +36,8 @@ import dev.vy.drt.mixin.AbstractContainerScreenAccessor;
 import dev.vy.drt.price.DungeonProfitPricing;
 import dev.vy.drt.price.KuudraKeyShopLore;
 import dev.vy.drt.price.LootFloorGuards;
+import dev.vy.drt.price.LootValueRepair;
+import dev.vy.drt.price.ManualLootSuggestions;
 import dev.vy.drt.price.PriceCache;
 import dev.vy.drt.tracking.DetectionEvent;
 import dev.vy.drt.tracking.DetectionEventType;
@@ -431,6 +433,7 @@ public final class DungeonRunTrackerFeature {
 	private long lootWindowUntilMillis;
 	private long lootCollectionUntilMillis;
 	private boolean pendingLootFlushInProgress;
+	private boolean legacyLootRepairChecked;
 	private int pendingLootRunNumber;
 	private long pendingLootRunTimestamp;
 	private long chestSessionSequence;
@@ -679,6 +682,7 @@ public final class DungeonRunTrackerFeature {
 		}
 
 		long now = System.currentTimeMillis();
+		repairLegacyLootValuesWhenPriceReady();
 		flushPendingIncidentChatNotify();
 		handleDragging(client);
 		if (!trackingEnabled) {
@@ -6761,9 +6765,10 @@ public final class DungeonRunTrackerFeature {
 	}
 
 	/**
-	 * Recalculates saved chest value and profit from current prices. With a chest number only that
-	 * chest is repriced; otherwise only chests whose saved value is under half their current value,
-	 * which is what items recorded at 0 (missing prices) look like.
+	 * Recalculates saved chest value, profit and financial completeness from current prices, and
+	 * re-resolves blank/legacy item ids through strict aliases first. With a chest number only that
+	 * chest is repriced; otherwise only chests whose value more than doubles or whose ids or
+	 * completeness changed are repaired.
 	 */
 	public boolean repriceHistory(Integer chestNumber) {
 		Minecraft client = Minecraft.getInstance();
@@ -6781,20 +6786,21 @@ public final class DungeonRunTrackerFeature {
 			if (record == null) continue;
 			if (chestNumber != null && record.chestNumber != chestNumber) continue;
 			foundTarget = true;
-			long oldValue = Math.max(0L, record.chestValueCoins);
-			long newValue = DungeonProfitPricing.calculateLootValue(record.lootEntries, config);
-			if (newValue == oldValue) continue;
-			if (chestNumber == null && oldValue * 2L >= newValue) continue;
 			DungeonRunRecord updated = record.copy();
-			updated.chestValueCoins = newValue;
-			updated.chestProfitCoins = record.chestProfitCoins + (newValue - oldValue);
+			LootValueRepair.Outcome outcome = LootValueRepair.repriceRecord(updated, config);
+			if (!outcome.changed()) continue;
+			if (chestNumber == null
+				&& !outcome.identityChanged()
+				&& !outcome.financialsChanged()
+				&& outcome.oldValueCoins() * 2L >= outcome.newValueCoins()) continue;
 			if (!DrtConfigManager.updateRunRecord(record, updated)) continue;
 			notifyRunUpdated(record, updated);
 			changed++;
-			totalDelta += newValue - oldValue;
+			totalDelta += outcome.valueDeltaCoins();
 			if (changedLines.size() < 8) {
 				changedLines.add("§7#" + record.chestNumber + " " + nullToEmpty(record.chestTitle) + " ("
-					+ nullToEmpty(record.floor) + "): §f" + formatCoins(oldValue) + " §7to §a" + formatCoins(newValue));
+					+ nullToEmpty(record.floor) + "): §f" + formatCoins(outcome.oldValueCoins()) + " §7to §a"
+					+ formatCoins(outcome.newValueCoins()));
 			}
 		}
 		if (chestNumber != null && !foundTarget) {
@@ -6814,6 +6820,30 @@ public final class DungeonRunTrackerFeature {
 			sendDrtSystemMessage(client, Component.literal("§7...and " + (changed - changedLines.size()) + " more."));
 		}
 		return true;
+	}
+
+	/**
+	 * One-shot repair after the async price snapshot is ready. Re-resolves blank or legacy item ids
+	 * and restores value, profit and completeness for affected or previously incomplete records.
+	 */
+	private void repairLegacyLootValuesWhenPriceReady() {
+		if (legacyLootRepairChecked || !PriceCache.hasAuctionAndBazaarPrices()) return;
+		legacyLootRepairChecked = true;
+		DrtConfig config = DrtConfigManager.getConfig();
+		int repaired = 0;
+		for (DungeonRunRecord record : DrtConfigManager.getRunHistory()) {
+			boolean wasIncomplete = !record.hasKnownFinancials();
+			DungeonRunRecord updated = record.copy();
+			LootValueRepair.Outcome outcome = LootValueRepair.repriceRecord(updated, config);
+			if (!outcome.changed()) continue;
+			if (!outcome.identityChanged() && !wasIncomplete) continue;
+			if (!DrtConfigManager.updateRunRecord(record, updated)) continue;
+			notifyRunUpdated(record, updated);
+			repaired++;
+		}
+		if (repaired > 0) {
+			DungeonRunTracker.LOGGER.info("[DRT] Auto-repaired {} saved loot record(s) after price load", repaired);
+		}
 	}
 
 	public boolean copyDiagnosticZipToClipboard(String reportId) {
@@ -8044,6 +8074,7 @@ public final class DungeonRunTrackerFeature {
 
 	private static Map<String, String> createItemIdAliases() {
 		Map<String, String> aliases = new HashMap<>();
+		aliases.putAll(ManualLootSuggestions.dungeonDiscAliases());
 		aliases.put("WITHER ESSENCE", "ESSENCE_WITHER");
 		aliases.put("UNDEAD ESSENCE", "ESSENCE_UNDEAD");
 		aliases.put("SPIDER ESSENCE", "ESSENCE_SPIDER");
