@@ -8,8 +8,8 @@
 - Gradle wrapper：**9.5.0**。Fabric Loom plugin 版本 **1.17-SNAPSHOT**（實際解析到 1.17.21）。
 - 語言等級：`--release 25`、Gradle toolchain 25。
 - 版本：Stonecutter **0.9**，`vcsVersion = 26.2`，active = **26.2**。
-- `gradle.properties`：`mod_version=2026.12.20`、`maven_group=dev.vy.drt`；
-  `version` 會組成 `2026.12.20+<minecraft_version>`。release tag 可帶 `v`，但 Fabric mod
+- `gradle.properties`：`mod_version=2026.12.25`、`maven_group=dev.vy.drt`；
+  `version` 會組成 `2026.12.25+<minecraft_version>`。release tag 可帶 `v`，但 Fabric mod
   version 不可帶 `v`（Fabric Loader 會拒收）。
 - 依賴：Fabric Loader、Fabric API、compileOnly ModMenu、Gson（Minecraft 內建）、
   JUnit Jupiter 5.10.3（`testImplementation`）、`junit-platform-launcher`。
@@ -43,9 +43,9 @@ PowerShell / cmd 用 `gradlew.bat`；Linux/macOS 改成 `./gradlew`。
 - `runClient` 不會幫你處理 Minecraft 帳號/環境；要手動確認。
 - Gradle 測試 JVM 的 `Unsafe` / LWJGL warning 是環境雜訊，不是測試失敗。
 
-**最新驗證（2026-12-25，`master` 加上 disc alias／舊 loot 修復，版本仍為 `v2026.12.20`）**：
+**本次調查基準（2026-12-25，版本 `v2026.12.25`；Release 尚未發布）**：
 26.1.2、26.2、26.3 各 **489 tests / 107 test classes / 0 failures**；
-`:26.2:build :26.3:build` 成功，jar 皆為 `2026.12.20+<mc>`。
+`:26.2:build :26.3:build` 成功，jar 皆為 `2026.12.25+<mc>`。
 測試輸出有 35 個 replay fixture；總 Java 檔 317（main 100、client 107、test 110）。
 
 ## 版本矩陣
@@ -66,14 +66,14 @@ PowerShell / cmd 用 `gradlew.bat`；Linux/macOS 改成 `./gradlew`。
 - **`build.obf.gradle.kts` 沒被任何地方引用**（不在 `settings.gradle.kts`、CI 不用）。
   它是舊的 remap/obf 世代（`fabric-loom-remap` 1.16-SNAPSHOT、`modImplementation`、
   `remapJar`），和現行 `build.gradle.kts` 不同。除非任務就是要處理舊 obf build，否則不要改。
-- README 的 stable 字樣是 **`v2026.12.20`**，`gradle.properties` 的 `mod_version` 是
-  **`2026.12.20`**；建置產物是 `2026.12.20+<mc>`。之後 bump 時兩者要一起更新，且除非任務是
+- README 的 stable 字樣是 **`v2026.12.25`**，`gradle.properties` 的 `mod_version` 是
+  **`2026.12.25`**；建置產物是 `2026.12.25+<mc>`。之後 bump 時兩者要一起更新，且除非任務是
   release 否則不要 bump。
 
 ## CI / release
 
 - `.github/workflows/nightly.yml`：push `master` 或 workflow_dispatch（可帶選填 `version`，
-  例如 `2026.12.20`；開頭的 `v` 會剝除）→ `actions/setup-java@v4` Temurin JDK 25 →
+  例如 `2026.12.25`；開頭的 `v` 會剝除）→ `actions/setup-java@v4` Temurin JDK 25 →
   把根 `gradle.properties` 的 `mod_version` 改成指定 version 或
   `nightly-<UTC yyyymmdd-HHmm>`（只改在工作樹）→ `./gradlew :26.2:build :26.3:build --no-daemon`
   → 上傳 `DungeonRunTracker-<version>+26.2.jar`、`+26.3.jar` 作為 artifacts。
