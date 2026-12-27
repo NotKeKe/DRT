@@ -78,7 +78,7 @@ public final class DrtConfigManager {
 		}
 		try (Reader reader = Files.newBufferedReader(CONFIG_PATH, StandardCharsets.UTF_8)) {
 			JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
-			LoadedConfig loaded = normalizeLoadedConfig(GSON.fromJson(root, DrtConfig.class), root);
+			LoadedConfig loaded = normalizeLoadedConfig(DrtConfig.decodeConfig(GSON, root), root);
 			config = loaded.config();
 			primaryConfigMalformed = false;
 			DungeonRunTracker.LOGGER.info("[DRT] Loaded config: {} loot records, {} run completions", config.runHistory.size(), config.runCompletions.size());
@@ -120,6 +120,12 @@ public final class DrtConfigManager {
 				loaded.hudScale = clampHudScale(loaded.hudScale);
 				loaded.hudVisibilityMode = normalizeHudVisibilityMode(loaded.hudVisibilityMode);
 				boolean migrated = normalizeToggleFlags(loaded, root);
+				if (!root.has("pricingV2EssenceSettings")) {
+					if (loaded.witherEssenceValuePer == 2600) loaded.witherEssenceValuePer = -1;
+					if (loaded.undeadEssenceValuePer == 722) loaded.undeadEssenceValuePer = -1;
+					loaded.pricingV2EssenceSettings = true;
+					migrated = true;
+				}
 				normalizeOnboardingSettings(loaded);
 				if (loaded.legacyRunsCompleted > 0 && !loaded.floorRunCounts.containsKey("M5")) {
 					loaded.floorRunCounts.put("M5", loaded.legacyRunsCompleted);
@@ -139,7 +145,7 @@ public final class DrtConfigManager {
 		if (Files.notExists(backup)) return null;
 		try (Reader reader = Files.newBufferedReader(backup, StandardCharsets.UTF_8)) {
 			JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
-			return normalizeLoadedConfig(GSON.fromJson(root, DrtConfig.class), root).config();
+			return normalizeLoadedConfig(DrtConfig.decodeConfig(GSON, root), root).config();
 		} catch (Exception recoveryFailure) {
 			DungeonRunTracker.LOGGER.error("[DRT] Failed to recover config backup", recoveryFailure);
 			return null;
@@ -520,6 +526,12 @@ public final class DrtConfigManager {
 		if (config.floorRunTimeMs == null) config.floorRunTimeMs = new LinkedHashMap<>();
 		long next = Math.max(0L, config.floorRunTimeMs.getOrDefault(floor, 0L) + deltaMs);
 		config.floorRunTimeMs.put(floor, next);
+		save();
+	}
+
+	public static synchronized void updateCroesusPosition(CroesusPosition position) {
+		if (position.equals(config.croesusOverlayPosition)) return;
+		config.croesusOverlayPosition = position;
 		save();
 	}
 

@@ -7,7 +7,7 @@
 
 A Hypixel SkyBlock Fabric mod that tracks Catacombs and Kuudra runs, chest loot, and profit.
 
-**Current stable release:** `v2026.12.25` (`2026.12.25+26.2` / `2026.12.25+26.3`)
+**Integrated build:** `v2026.12.27` (`2026.12.27+26.1.2` / `2026.12.27+26.2` / `2026.12.27+26.3`)
 
 ## Screenshots
 
@@ -18,13 +18,14 @@ A Hypixel SkyBlock Fabric mod that tracks Catacombs and Kuudra runs, chest loot,
 - **Unified DRT window** with Overview, Runs, Loot, Overlay, and Settings tabs
 - **Run tracking** for Catacombs floors and Kuudra tiers, including timing and completions
 - **Loot logging** for reward chests, with cost, items, profit, ROI, profit/run, profit/hour, average run time, and run association
-- **Croesus support** for run linking, profit overlay, and reward-chest browsing in the Dungeon Hub
+- **Croesus support** for run linking, profit overlay with a draggable position editor, and reward-chest browsing in the Dungeon Hub
 - **Fancy Menu** (optional) replaces reward-chest inventories with DRT's reward panel
-- **Live pricing** from the Vyriv price API, with Coflnet as fallback when needed
+- **Live pricing** from the Vyriv v2 price API, with separate bazaar and auction data, valuation confidence, and freshness checks
 - **HUD overlays** with presets, custom layouts, scale, visibility modes, and moveable positioning
 - **Themes** for the DRT window, with discovery of user-added theme files
 - **Statistics Sharing** uploads DRT-captured runs and chests to Vyriv services when enabled
 - **First-run setup** covers faction, profit options, Fancy Menu, Croesus overlay, and sharing preferences
+- **Signed shared updates** for DRT and BetterPV, with manual confirmation, integrity checks, backups, and multiplayer-instance locks
 <!-- - **Bug reports** from chat links via `/drt debug` helpers -->
 
 ## Commands
@@ -48,16 +49,17 @@ The HUD is hidden while chat is open. In the player inventory it is drawn above 
 
 ## Installation
 
-1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft **26.2** or **26.3**
+1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft **26.1.2**, **26.2**, or **26.3**
 2. Install [Fabric API](https://modrinth.com/mod/fabric-api)
 3. Drop the matching jar into your `mods/` folder:
-   - `DungeonRunTracker-2026.12.25+26.2.jar`
-   - `DungeonRunTracker-2026.12.25+26.3.jar`
+   - `DungeonRunTracker-2026.12.27+26.1.2.jar`
+   - `DungeonRunTracker-2026.12.27+26.2.jar`
+   - `DungeonRunTracker-2026.12.27+26.3.jar`
 
 ## Requirements
 
-- Minecraft 26.2 or 26.3
-- Fabric Loader 0.19.3+ (26.2) or 0.20.1+ (26.3)
+- Minecraft 26.1.2, 26.2, or 26.3
+- Fabric Loader 0.19.3+ (26.1.2 / 26.2) or 0.20.1+ (26.3)
 - Fabric API
 - Java 25+
 

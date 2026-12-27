@@ -1,66 +1,37 @@
 package dev.vy.drt.tracking;
 
-/**
- * Title-only gate for Hypixel reward-chest screens. A container title is weak evidence, so only
- * known reward-menu shapes qualify. Player-profile viewers build their title from an arbitrary
- * player name ("HateKuudra's Profile"); those screens must never enter chest / loot capture.
- */
+import java.util.List;
+import java.util.regex.Pattern;
+
+/** Normalized titles narrow the search. Only server slots can establish a reward menu. */
 public final class RewardMenuTitles {
-	private RewardMenuTitles() {
+	private static final Pattern FLOOR = Pattern.compile(
+		"(?:THE |MASTER (?:MODE )?(?:THE )?)?CATACOMBS - FLOOR (?:I{1,3}|IV|V|VI|VII|[1-7])");
+	private static final Pattern BROWSER = Pattern.compile(
+		"(?:\\([1-9]\\d*/[1-9]\\d*\\) )?(?:CROESUS|VESUVIUS)(?: MENU| CHEST| CHESTS| REWARDS)?");
+	private static final Pattern KUUDRA_RUN = Pattern.compile(
+		"KUUDRA - (?:BASIC|HOT|BURNING|FIERY|INFERNAL) TIER");
+	private static final List<String> TIERS = List.of(
+		"WOOD", "GOLD", "DIAMOND", "EMERALD", "OBSIDIAN", "BEDROCK", "FREE", "PAID");
+
+	private RewardMenuTitles() {}
+
+	public static boolean isCatacombsRewardMenu(String title) {
+		return title != null && title.contains("CATACOMBS") && FLOOR.matcher(title).matches();
 	}
 
-	public static boolean isCatacombsRewardMenu(String normalizedTitle) {
-		if (normalizedTitle == null || normalizedTitle.isBlank()) return false;
-		return normalizedTitle.startsWith("CATACOMBS - FLOOR ")
-			|| normalizedTitle.startsWith("THE CATACOMBS - FLOOR ")
-			|| normalizedTitle.startsWith("MASTER CATACOMBS - FLOOR ")
-			|| normalizedTitle.startsWith("MASTER MODE CATACOMBS - FLOOR ")
-			|| normalizedTitle.startsWith("MASTER MODE THE CATACOMBS - FLOOR ");
+	public static boolean isBrowser(String title) {
+		return title != null && (title.contains("CROESUS") || title.contains("VESUVIUS"))
+			&& BROWSER.matcher(title).matches();
 	}
 
-	public static boolean shouldDrawProfitOverlay(boolean enabled, String normalizedTitle, int chestRows) {
-		return enabled && chestRows > 0 && isCatacombsRewardMenu(normalizedTitle);
+	public static boolean isRun(String title) {
+		return isCatacombsRewardMenu(title) || (title != null && KUUDRA_RUN.matcher(title).matches());
 	}
 
-	/**
-	 * Croesus/Vesuvius run views for Kuudra use {@code Kuudra - <tier>}. Kuudra's Free/Paid reward
-	 * previews are recognized separately as canonical reward-chest titles. A title that merely
-	 * contains "KUUDRA" (for example an NPC menu or a player name) is not a reward menu.
-	 */
-	public static boolean isKuudraRewardMenu(String normalizedTitle) {
-		if (normalizedTitle == null || normalizedTitle.isBlank()) return false;
-		if (normalizedTitle.startsWith("KUUDRA - ")) {
-			return normalizedTitle.length() > "KUUDRA - ".length();
-		}
-		return switch (normalizedTitle) {
-			case "KUUDRA", "KUUDRA CHEST", "KUUDRA CHESTS",
-				"KUUDRA REWARD", "KUUDRA REWARDS", "KUUDRA REWARD CHEST", "KUUDRA REWARD CHESTS" -> true;
-			default -> false;
-		};
-	}
-
-	/** Player-profile viewer screens are never reward chests, whatever the viewed player is called. */
-	public static boolean isPlayerProfileTitle(String normalizedTitle) {
-		return normalizedTitle != null && normalizedTitle.contains("PROFILE");
-	}
-
-	/**
-	 * @param insideKuudra whether the tracker currently has Kuudra context; the legacy fallback
-	 * for generic reward/chest titles only applies there.
-	 */
-	public static boolean isRewardMenuTitle(String normalizedTitle, boolean insideKuudra) {
-		if (normalizedTitle == null || normalizedTitle.isBlank()) return false;
-		if (isPlayerProfileTitle(normalizedTitle)) return false;
-		if (isCatacombsRewardMenu(normalizedTitle) || isKuudraRewardMenu(normalizedTitle)) return true;
-		return insideKuudra && !isPlayerStorageTitle(normalizedTitle)
-			&& (normalizedTitle.contains("REWARD") || normalizedTitle.contains("CHEST"));
-	}
-
-	private static boolean isPlayerStorageTitle(String normalizedTitle) {
-		return normalizedTitle.equals("CHEST")
-			|| normalizedTitle.equals("LARGE CHEST")
-			|| normalizedTitle.startsWith("ENDER CHEST")
-			|| normalizedTitle.contains("BACKPACK")
-			|| normalizedTitle.contains("MINION");
+	public static String tier(String title) {
+		if (title == null) return null;
+		String shortName = title.endsWith(" CHEST") ? title.substring(0, title.length() - 6) : title;
+		return TIERS.contains(shortName) ? shortName + " CHEST" : null;
 	}
 }

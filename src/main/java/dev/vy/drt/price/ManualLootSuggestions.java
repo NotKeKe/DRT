@@ -392,12 +392,12 @@ public final class ManualLootSuggestions {
 		aliases.put("ADAPTIVE BLADE", "STONE_BLADE");
 		aliases.put("ADAPTIVE BELT", "ADAPTIVE_BELT");
 		aliases.put("SUSPICIOUS VIAL", "SUSPICIOUS_VIAL");
-		aliases.put("SPIRIT SHORTBOW", "BOSS_SPIRIT_BOW");
+		aliases.put("SPIRIT SHORTBOW", "ITEM_SPIRIT_BOW");
 		aliases.put("SPIRIT STONE", "SPIRIT_STONE");
 		aliases.put("DARK ORB", "DARK_ORB");
 		aliases.put("SHADOW ASSASSIN CLOAK", "SHADOW_ASSASSIN_CLOAK");
 		aliases.put("GIANT TOOTH", "GIANT_TOOTH");
-		aliases.put("SADAN'S BROOCH", "SADANS_BROOCH");
+		aliases.put("SADAN'S BROOCH", "SADAN_BROOCH");
 		aliases.put("SUMMONING RING", "SUMMONING_RING");
 		aliases.put("FEL SKULL", "FEL_SKULL");
 		aliases.put("SOULWEAVER GLOVES", "SOULWEAVER_GLOVES");
@@ -423,20 +423,20 @@ public final class ManualLootSuggestions {
 		aliases.put("THIRD MASTER STAR", "THIRD_MASTER_STAR");
 		aliases.put("FOURTH MASTER STAR", "FOURTH_MASTER_STAR");
 		aliases.put("FIFTH MASTER STAR", "FIFTH_MASTER_STAR");
-		aliases.put("LIVID DYE", "LIVID_DYE");
-		aliases.put("NECRON DYE", "NECRON_DYE");
+		aliases.put("LIVID DYE", "DYE_LIVID");
+		aliases.put("NECRON DYE", "DYE_NECRON");
 		aliases.put("DARK CLAYMORE", "DARK_CLAYMORE");
 		aliases.put("TENTACLE DYE", "TENTACLE_DYE");
 		aliases.put("HEAVY PEARL", "HEAVY_PEARL");
 		aliases.put("MANDRAA", "MANDRAA");
 		aliases.put("ANANKE FEATHER", "ANANKE_FEATHER");
-		aliases.put("HELLSTORM WAND", "HELLSTORM_WAND");
+		aliases.put("HELLSTORM WAND", "HELLSTORM_STAFF");
 		aliases.put("CRIMSON ESSENCE", "ESSENCE_CRIMSON");
 		aliases.put("KUUDRA TEETH", "KUUDRA_TEETH");
 		aliases.put("BEZAL SHARD", "SHARD_BEZAL");
 		aliases.put("KRAKEN SHARD", "SHARD_KRAKEN");
 		aliases.put("APEX DRAGON SHARD", "SHARD_APEX_DRAGON");
-		for (int tier = 1; tier <= 10; tier++) {
+		for (int tier = 1; tier <= 7; tier++) {
 			aliases.put("MASTER SKULL - TIER " + tier, "MASTER_SKULL_TIER_" + tier);
 		}
 		String[] attributeShards = {
@@ -445,8 +445,9 @@ public final class ManualLootSuggestions {
 				"MOLTENFISH", "ANANKE"
 		};
 		for (String shard : attributeShards) {
-			aliases.put(shard + " SHARD", "ATTRIBUTE_SHARD_" + shard.replace(' ', '_'));
+			aliases.put(shard + " SHARD", dev.vy.pricing.ShardMappings.bazaarId("ATTRIBUTE_SHARD_" + shard.replace(' ', '_')));
 		}
+		aliases.put("WITHER SPECTER SHARD", "SHARD_WITHER_SPECTER");
 		aliases.put("AURORA STAFF", "AURORA_STAFF");
 		aliases.put("HOLLOW WAND", "HOLLOW_WAND");
 		aliases.put("MOLTEN NECKLACE", "MOLTEN_NECKLACE");

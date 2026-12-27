@@ -44,6 +44,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
+import dev.vy.drt.mixin.UpdaterTooltipAccessor;
+import dev.vy.updater.UpdaterInput;
+import dev.vy.updater.SharedUpdaterV3;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -55,6 +58,7 @@ import net.minecraft.world.item.Items;
 import org.lwjgl.glfw.GLFW;
 
 public class DrtScreen extends Screen {
+	private final UpdaterInput updaterInput = new UpdaterInput();
 	boolean themePreview;
 	private final ThemePreviewData previewData = new ThemePreviewData();
 	void previewTab(DrtNavTab tab) { activeTab = tab; }
@@ -272,6 +276,11 @@ public class DrtScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		boolean modal = SharedUpdaterV3.active();
+		if (modal) {
+			setDragging(false);
+			scrollbarDrag = ScrollbarDrag.NONE;
+		}
 		if (activeTab == DrtNavTab.LOOT && !themePreview && lootHistoryRevision != DrtConfigManager.historyRevision()) {
 			reloadHistory();
 		}
@@ -283,8 +292,8 @@ public class DrtScreen extends Screen {
 		ThemePreviewDraw.fill(g, 0, 0, width, height, dev.vy.drt.config.DrtTheme.color("scrim", 0xAA000000));
 		updateLayout();
 		float scale = openingScale();
-		int logicalMouseX = logicalMouseX(mouseX, scale);
-		int logicalMouseY = logicalMouseY(mouseY, scale);
+		int logicalMouseX = UpdaterInput.parentCoordinate(modal, logicalMouseX(mouseX, scale));
+		int logicalMouseY = UpdaterInput.parentCoordinate(modal, logicalMouseY(mouseY, scale));
 		if (activeTab == DrtNavTab.LOOT && scrollbarDrag != ScrollbarDrag.NONE) {
 			updateScrollbarDrag(logicalMouseY);
 		}
@@ -326,16 +335,25 @@ public class DrtScreen extends Screen {
 			g.nextStratum();
 			drawLootContextMenu(g, logicalMouseX, logicalMouseY);
 		}
-		drawHoveredTooltip(g, logicalMouseX, logicalMouseY);
+		if (!modal) drawHoveredTooltip(g, logicalMouseX, logicalMouseY);
 		if (scale < 0.999F) {
 			int alpha = clamp((int) ((1.0F - animationProgress()) * 34.0F), 0, 34);
 			ThemePreviewDraw.fill(g, ox, oy, ox + winW, oy + winH, alpha << 24);
 		}
 		pose.popMatrix();
+		if (modal) {
+			// Minecraft extracts widget tooltips and text hover effects after the screen.
+			var deferred = (UpdaterTooltipAccessor) (Object) g;
+			deferred.drt$setUpdaterTooltip(null);
+			deferred.drt$setUpdaterHover(null);
+		}
+		SharedUpdaterV3.drawPopup(this, g, this.font, this.width, this.height, mouseX, mouseY);
 	}
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean isRepeat) {
+		updaterInput.pressButton(event.button(), SharedUpdaterV3.active());
+		if (SharedUpdaterV3.click(this, event.x(), event.y(), event.button() == 0)) return true;
 		if (themePreview) return true;
 		float scale = openingScale();
 		int mouseX = logicalMouseX(event.x(), scale);
@@ -392,7 +410,19 @@ public class DrtScreen extends Screen {
 	}
 
 	@Override
+	public void mouseMoved(double x, double y) {
+		if (!SharedUpdaterV3.active()) super.mouseMoved(x, y);
+	}
+
+	@Override
+	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+		if (updaterInput.drag(event.button(), SharedUpdaterV3.active())) return true;
+		return super.mouseDragged(event, dx, dy);
+	}
+
+	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
+		if (event != null && updaterInput.releaseButton(event.button(), SharedUpdaterV3.active())) return true;
 		if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && scrollbarDrag != ScrollbarDrag.NONE) {
 			scrollbarDrag = ScrollbarDrag.NONE;
 			return true;
@@ -402,6 +432,7 @@ public class DrtScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+		if (SharedUpdaterV3.scroll(mouseX, mouseY, scrollY)) return true;
 		if (settingsDropdownOpen()) {
 			float scale = openingScale();
 			int logicalX = logicalMouseX(mouseX, scale);
@@ -462,7 +493,15 @@ public class DrtScreen extends Screen {
 	}
 
 	@Override
+	public boolean keyReleased(KeyEvent event) {
+		if (updaterInput.releaseKey(event.key(), SharedUpdaterV3.active())) return true;
+		return super.keyReleased(event);
+	}
+
+	@Override
 	public boolean keyPressed(KeyEvent event) {
+		if (updaterInput.repeatedKey(event.key(), SharedUpdaterV3.active())) return true;
+		if (SharedUpdaterV3.key(event.key())) return true;
 		if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
 			if (activeTab == DrtNavTab.LOOT && lootContextMenu.open()) {
 				closeLootContextMenu();
@@ -530,6 +569,7 @@ public class DrtScreen extends Screen {
 
 	@Override
 	public boolean charTyped(CharacterEvent event) {
+		if (SharedUpdaterV3.active()) return true;
 		if (activeTab == DrtNavTab.RUNS && runsSearchFocused) {
 			String typed = event.codepointAsString();
 			if (typed != null && !typed.isEmpty() && !Character.isISOControl(typed.codePointAt(0)) && typed.codePointAt(0) != ' ') {
@@ -2467,7 +2507,7 @@ public class DrtScreen extends Screen {
 	private static final int SETTINGS_SECTION_H = SettingsLayout.SECTION_HEIGHT;
 	private static final int SETTINGS_PANEL_INSET = 7;
 	// Rows per section: General, Loot and Pricing, Account and Privacy on the left; Kuudra and Themes on the right.
-	private static final int[] SETTINGS_LEFT_COLUMN = {5, 2, 2};
+	private static final int[] SETTINGS_LEFT_COLUMN = {SettingsLayout.GENERAL_ROWS, 2, 2};
 	private static final int[] SETTINGS_RIGHT_COLUMN = {6, 4};
 
 	private int settingsMaxScroll() {
@@ -2476,13 +2516,15 @@ public class DrtScreen extends Screen {
 
 	private int drawGeneralSettings(GuiGraphicsExtractor g, DungeonRunTrackerFeature tracker, DrtConfig config,
 		int mouseX, int mouseY, int x, int y, int w) {
-		y = drawSettingsSection(g, x, y, w, "General", 5);
+		y = drawSettingsSection(g, x, y, w, "General", SettingsLayout.GENERAL_ROWS);
 		int rowX = x + SETTINGS_PANEL_INSET;
 		int rowW = w - SETTINGS_PANEL_INSET * 2;
 		y = drawSettingsToggleRow(g, mouseX, mouseY, rowX, y, rowW, "HUD Overlay", "Toggle the overlay ON/OFF", tracker.isEnabled(), tracker::toggleHud);
 		y = drawSettingsToggleRow(g, mouseX, mouseY, rowX, y, rowW, "Tracking Engine", "Toggle DRT's tracking", tracker.isTrackingEnabled(), tracker::toggleTracking);
 		y = drawSettingsToggleRow(g, mouseX, mouseY, rowX, y, rowW, "Fancy Menu", "Toggle DRT's fancy Croesus menu", tracker.isFancyMenuEnabled(), tracker::toggleFancyMenu);
 		y = drawSettingsToggleRow(g, mouseX, mouseY, rowX, y, rowW, "Croesus Overlay", "Toggle Croesus chest overlay", tracker.isCroesusOverlayEnabled(), tracker::toggleCroesusOverlay);
+		y = drawSettingsActionRow(g, mouseX, mouseY, rowX, y, rowW, "Chest Panel", "Move the profit list and chest breakdown", "Edit Position", true,
+			() -> minecraft.gui.setScreen(new CroesusPositionScreen(tracker, this)));
 		y = drawSettingsDropdownRow(g, mouseX, mouseY, rowX, y, rowW, "HUD Display", "Change where DRT's overlay is displayed", visibilityLabel(config.hudVisibilityMode), SettingsDropdown.VISIBILITY);
 		return y + SettingsLayout.SECTION_BOTTOM_PADDING;
 	}
