@@ -3113,14 +3113,12 @@ public class DrtScreen extends Screen {
 			perRunText = "N/A";
 			perRunColor = 0xFFFFB45C;
 			perRunTooltip = "Profit per run: no realised loot in this view";
-		} else if (!summary.realisedProfitComplete()) {
-			perRunText = "Incomplete";
-			perRunColor = 0xFFFFB45C;
-			perRunTooltip = "Profit per run stays incomplete until every realised chest has fully priced loot";
 		} else {
-			perRunText = formatSigned(summary.coinsPerRun());
-			perRunColor = profitColor(summary.coinsPerRun());
-			perRunTooltip = "Profit per run: " + formatExactCoins(summary.coinsPerRun()) + " across " + summary.totalRuns() + " runs";
+			boolean partial = !summary.realisedProfitComplete();
+			perRunText = (partial ? "~" : "") + formatSigned(summary.coinsPerRun());
+			perRunColor = partial ? 0xFFFFB45C : profitColor(summary.coinsPerRun());
+			perRunTooltip = "Profit per run: " + formatExactCoins(summary.coinsPerRun()) + " across " + summary.totalRuns() + " runs"
+				+ (partial ? " (partial: chests with unpriced loot are excluded)" : "");
 		}
 		drawHeaderStat(g, x, bottomY, bottomColW, "Profit/run", perRunText, perRunColor);
 
@@ -3133,14 +3131,12 @@ public class DrtScreen extends Screen {
 			hourlyTooltip = summary.totalRuns() == 0
 				? "Profit per hour: no realised loot in this view"
 				: "Profit per hour unavailable: no run in this view has a usable recorded time";
-		} else if (!summary.timedProfitComplete()) {
-			hourlyText = "Incomplete";
-			hourlyColor = 0xFFFFB45C;
-			hourlyTooltip = "Profit per hour stays incomplete until every timed run has fully priced loot";
 		} else {
-			hourlyText = formatSigned(summary.coinsPerHour());
-			hourlyColor = summary.partialTiming() ? 0xFFFFB45C : profitColor(summary.coinsPerHour());
+			boolean partial = !summary.timedProfitComplete();
+			hourlyText = (partial ? "~" : "") + formatSigned(summary.coinsPerHour());
+			hourlyColor = partial || summary.partialTiming() ? 0xFFFFB45C : profitColor(summary.coinsPerHour());
 			hourlyTooltip = "Profit per hour: " + formatExactCoins(summary.coinsPerHour()) + "/hr"
+				+ (partial ? " (partial: chests with unpriced loot are excluded)" : "")
 				+ (summary.partialTiming()
 					? " (based on " + summary.timedRuns() + " of " + summary.totalRuns() + " runs with recorded time)"
 					: "");
@@ -3603,7 +3599,7 @@ public class DrtScreen extends Screen {
 	private String lootProfitLabel(DungeonRunRecord record) {
 		if (record == null) return "Unknown";
 		if (record.hasKnownProfit()) return formatSigned(record.chestProfitCoins);
-		if (record.hasIncompleteKnownValue()) return "Incomplete";
+		if (record.hasIncompleteKnownValue()) return "~" + formatSigned(record.chestProfitCoins);
 		return "Unknown";
 	}
 

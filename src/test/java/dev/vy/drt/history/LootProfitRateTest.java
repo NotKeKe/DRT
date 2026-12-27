@@ -136,6 +136,8 @@ class LootProfitRateTest {
 		assertEquals(2, unknownSummary.totalRuns());
 		assertEquals(2, unknownSummary.timedRuns());
 		assertEquals(Long.valueOf(100_000L), unknownSummary.coinsPerRun());
+		// The screen still shows these as amber partial estimates instead of hiding them.
+		assertEquals(Long.valueOf(200_000L), unknownSummary.coinsPerHour());
 	}
 
 	private static DungeonRunCompletionRecord completion(String sessionId, long timeMs, boolean plausible) {
