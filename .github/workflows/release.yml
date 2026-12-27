@@ -8,7 +8,7 @@ on:
       tag:
         description: Existing GitHub Release tag to publish to Modrinth
         required: true
-        default: "v2026.12.27-2"
+        default: "v2026.12.27-3"
 
 permissions:
   contents: read

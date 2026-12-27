@@ -22,7 +22,8 @@ class LootItemAliasesTest {
 		{"Necron Dye", "NECRON_DYE", "DYE_NECRON"},
 		{"Hellstorm Wand", "HELLSTORM_WAND", "HELLSTORM_STAFF"},
 		{"Spirit Shortbow", "BOSS_SPIRIT_BOW", "ITEM_SPIRIT_BOW"},
-		{"Wither Specter Shard", "ATTRIBUTE_SHARD_WITHER_SPECTER", "SHARD_WITHER_SPECTER"}
+		{"Wither Specter Shard", "ATTRIBUTE_SHARD_WITHER_SPECTER", "SHARD_WITHER_SPECTER"},
+		{"Summoning Ring", "SUMMONING_RING", "SUMMONING_RING"}
 	};
 
 	@Test

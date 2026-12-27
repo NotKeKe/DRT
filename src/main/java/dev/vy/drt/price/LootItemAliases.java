@@ -16,7 +16,8 @@ public final class LootItemAliases {
 		Map.entry("NECRON DYE", "DYE_NECRON"),
 		Map.entry("HELLSTORM WAND", "HELLSTORM_STAFF"),
 		Map.entry("SPIRIT SHORTBOW", "ITEM_SPIRIT_BOW"),
-		Map.entry("WITHER SPECTER SHARD", "SHARD_WITHER_SPECTER"));
+		Map.entry("WITHER SPECTER SHARD", "SHARD_WITHER_SPECTER"),
+		Map.entry("SUMMONING RING", "SUMMONING_RING"));
 	private static final Map<String, String> LEGACY = Map.ofEntries(
 		Map.entry("DUNGEON_DISC", "DUNGEON_DISC_1"),
 		Map.entry("CLOWN_DISC", "DUNGEON_DISC_2"),
