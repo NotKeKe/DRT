@@ -25,6 +25,7 @@ import dev.vy.drt.history.RunHistoryLinks;
 import dev.vy.drt.history.FloorRunNumbering;
 import dev.vy.drt.history.LootHistoryProjection;
 import dev.vy.drt.history.LootProfitRate;
+import dev.vy.drt.history.LootSummary;
 import dev.vy.drt.history.RunsDashboardData;
 import dev.vy.drt.history.RunScore;
 import dev.vy.drt.history.CroesusApiRecovery;
@@ -705,8 +706,15 @@ public class DrtScreen extends Screen {
 		int cardW = (contentW - gap * 2) / 3;
 		drawOverviewMetric(g, contentX, cardsY, cardW, cardH, "Total Runs", Integer.toString(data.totalRuns()), dev.vy.drt.config.DrtTheme.color("text.primary", TEXT_PRIMARY),
 			data.totalRuns() + " persisted run completions");
-		drawOverviewMetric(g, contentX + cardW + gap, cardsY, cardW, cardH, "Total Profit", formatSigned(data.totalProfit()), profitColor(data.totalProfit()),
-			"Exact recorded chest profit: " + formatExactCoins(data.totalProfit()));
+		boolean partialProfit = data.incompleteProfitRecords() > 0;
+		String overviewProfit = (partialProfit ? "~" : "") + formatSigned(data.totalProfit());
+		int overviewProfitColor = partialProfit ? 0xFFFFB45C : profitColor(data.totalProfit());
+		String overviewProfitTooltip = partialProfit
+			? "Partial recorded chest profit: " + formatExactCoins(data.totalProfit()) + " (" + data.incompleteProfitRecords()
+				+ (data.incompleteProfitRecords() == 1 ? " chest has" : " chests have") + " incomplete profit; known values only)"
+			: "Exact recorded chest profit: " + formatExactCoins(data.totalProfit());
+		drawOverviewMetric(g, contentX + cardW + gap, cardsY, cardW, cardH, "Total Profit", overviewProfit, overviewProfitColor,
+			overviewProfitTooltip);
 		String averageProfit = data.averageLinkedRunProfit() == null ? "Unknown" : formatSigned(data.averageLinkedRunProfit());
 		drawOverviewMetric(g, contentX + (cardW + gap) * 2, cardsY, cardW, cardH, "Average Profit / Run", averageProfit,
 			data.averageLinkedRunProfit() == null ? dev.vy.drt.config.DrtTheme.color("text.muted", TEXT_MUTED) : profitColor(data.averageLinkedRunProfit()),
@@ -3079,28 +3087,34 @@ public class DrtScreen extends Screen {
 		long value = sel.totalValueCoins();
 		long profit = sel.totalProfitCoins();
 		LootProfitRate.Summary summary = LootProfitRate.summarize(tabRunEntries);
-		DungeonRunRecord selected = selectedPurchasedRecord();
-		boolean incomplete = selected != null && selected.hasIncompleteKnownValue() && sel.records().size() == 1;
+		LootSummary.Summary lootTotals = LootSummary.summarize(sel.records());
+		boolean partialProfit = lootTotals.partialProfit();
+		int incompleteProfitRecords = lootTotals.incompleteProfitRecords();
 
 		int topColW = w / 4;
 		drawHeaderStat(g, x, headerY, topColW, "Total Cost", formatCoins(cost), 0xFFFFCC00);
-		drawHeaderStat(g, x + topColW, headerY, topColW, "Total Value", formatCoins(value), incomplete ? 0xFFFFB45C : 0xFF8BCF9A);
+		drawHeaderStat(g, x + topColW, headerY, topColW, "Total Value", (partialProfit ? "~" : "") + formatCoins(value),
+			partialProfit ? 0xFFFFB45C : 0xFF8BCF9A);
 		drawHeaderStat(g, x + topColW * 2, headerY, topColW, "Total Profit",
-			incomplete ? "Incomplete" : formatSigned(profit),
-			incomplete ? 0xFFFFB45C : profitColor(profit));
+			(partialProfit ? "~" : "") + formatSigned(profit),
+			partialProfit ? 0xFFFFB45C : profitColor(profit));
 
-		String roiStr = incomplete ? "N/A" : (cost > 0) ? String.format(Locale.ROOT, "%+.1f%%", (profit / (double) cost) * 100D) : "N/A";
-		drawHeaderStat(g, x + topColW * 3, headerY, topColW, "ROI", roiStr, incomplete ? 0xFFFFB45C : profitColor(profit));
+		String roiStr = (cost > 0) ? String.format(Locale.ROOT, "%+.1f%%", (profit / (double) cost) * 100D) : "N/A";
+		drawHeaderStat(g, x + topColW * 3, headerY, topColW, "ROI", (partialProfit && cost > 0 ? "~" : "") + roiStr,
+			partialProfit ? 0xFFFFB45C : profitColor(profit));
 		for (int i = 1; i < 4; i++) {
 			int separatorX = x + topColW * i;
 			RoundedUiRenderer.line(g, separatorX, headerY + 6, separatorX, headerY + HEADER_ROW_H - 6, 1.0F, dev.vy.drt.config.DrtTheme.color("separator", 0x442D2D50));
 		}
 		hoverTargets.add(new HoverTarget(x, headerY, topColW, HEADER_ROW_H, "Exact cost: " + formatExactCoins(cost)));
 		hoverTargets.add(new HoverTarget(x + topColW, headerY, topColW, HEADER_ROW_H,
-			incomplete ? "Known value only. One or more items still have no sell price." : "Exact value: " + formatExactCoins(value)));
+			(partialProfit ? "Known value only: " : "Exact value: ") + formatExactCoins(value)
+				+ (partialProfit ? " (" + incompleteProfitRecords + (incompleteProfitRecords == 1 ? " chest has" : " chests have") + " incomplete profit)" : "")));
 		hoverTargets.add(new HoverTarget(x + topColW * 2, headerY, topColW, HEADER_ROW_H,
-			incomplete ? "Profit stays incomplete until every item has a known price." : "Exact profit: " + formatExactCoins(profit)));
-		hoverTargets.add(new HoverTarget(x + topColW * 3, headerY, w - topColW * 3, HEADER_ROW_H, "Return on investment: profit divided by total cost"));
+			(partialProfit ? "Partial recorded profit: " : "Exact profit: ") + formatExactCoins(profit)
+				+ (partialProfit ? " (" + incompleteProfitRecords + (incompleteProfitRecords == 1 ? " chest has" : " chests have") + " incomplete profit)" : "")));
+		hoverTargets.add(new HoverTarget(x + topColW * 3, headerY, w - topColW * 3, HEADER_ROW_H,
+			partialProfit ? "Return on investment: known values only" : "Return on investment: profit divided by total cost"));
 
 		int bottomY = headerY + HEADER_ROW_H;
 		int bottomColW = w / 3;
@@ -4004,7 +4018,8 @@ public class DrtScreen extends Screen {
 
 	private RunSelection filterSelection() {
 		List<DungeonRunRecord> realised = tabRunEntries.stream().flatMap(entry -> entry.realisedRecords().stream()).toList();
-		return RunSelection.logged(realised, sumCoins(realised, true, false), sumCoins(realised, false, false), sumProfit(realised));
+		LootSummary.Summary totals = LootSummary.summarize(realised);
+		return RunSelection.logged(realised, totals.totalCostCoins(), totals.totalValueCoins(), totals.totalProfitCoins());
 	}
 
 	private RunSelection currentSelection() {
@@ -4213,28 +4228,6 @@ public class DrtScreen extends Screen {
 			else selectedChestByRun.put(entry.getKey(), entry.getValue());
 		}
 		chestSelectionBeforeSearch.clear();
-	}
-
-	private long sumCoins(List<DungeonRunRecord> records, boolean cost, boolean useBaseCost) {
-		long total = 0;
-		for (DungeonRunRecord r : records) {
-			if (r == null) continue;
-			if (cost) {
-				total += useBaseCost ? r.chestCostCoins : r.totalCostCoins();
-			} else {
-				total += r.chestValueCoins;
-			}
-		}
-		return total;
-	}
-
-	private long sumProfit(List<DungeonRunRecord> records) {
-		long total = 0;
-		for (DungeonRunRecord r : records) {
-			if (r == null || !r.hasKnownProfit()) continue;
-			total += r.chestProfitCoins;
-		}
-		return total;
 	}
 
 	private long shownCost(DungeonRunRecord r) {

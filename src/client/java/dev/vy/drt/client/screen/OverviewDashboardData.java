@@ -3,6 +3,7 @@ package dev.vy.drt.client.screen;
 import dev.vy.drt.config.DungeonRunCompletionRecord;
 import dev.vy.drt.config.DungeonRunRecord;
 import dev.vy.drt.history.FloorRunNumbering;
+import dev.vy.drt.history.LootSummary;
 import dev.vy.drt.history.RunHistoryLinks;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -50,6 +51,7 @@ final class OverviewDashboardData {
 	record Snapshot(
 		int totalRuns,
 		long totalProfit,
+		int incompleteProfitRecords,
 		Long averageLinkedRunProfit,
 		int linkedProfitRuns,
 		Long averageRunTimeMs,
@@ -86,7 +88,8 @@ final class OverviewDashboardData {
 		Map<DungeonRunRecord, RunHistoryLinks.Link> links = RunHistoryLinks.resolve(allChests, allRuns);
 		FloorRunNumbering numbering = FloorRunNumbering.build(allRuns, allChests, links);
 
-		long totalProfit = filteredChests.stream().mapToLong(r -> r.chestProfitCoins).sum();
+		LootSummary.Summary lootTotals = LootSummary.summarize(filteredChests);
+		long totalProfit = lootTotals.totalProfitCoins();
 		long totalTimedMs = 0L;
 		int timedRuns = 0;
 		Long bestTime = null;
@@ -141,7 +144,7 @@ final class OverviewDashboardData {
 			.map(f -> new FloorPerformance(f.floor, f.runs, f.timedRuns, f.totalTimeMs, f.profit)).toList();
 
 		return new Snapshot(
-			runs.size(), totalProfit, averageLinkedProfit, linkedProfit.size(),
+			runs.size(), totalProfit, lootTotals.incompleteProfitRecords(), averageLinkedProfit, linkedProfit.size(),
 			timedRuns == 0 ? null : totalTimedMs / timedRuns, bestTime, worstTime,
 			mostProfitable == null ? null : mostProfitable.getKey(), mostProfitable == null ? 0L : mostProfitable.getValue(),
 			List.copyOf(points), recentRuns, recentChests, floors, availableFloors

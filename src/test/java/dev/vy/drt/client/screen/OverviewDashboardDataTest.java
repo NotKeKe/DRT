@@ -77,6 +77,21 @@ class OverviewDashboardDataTest {
 		assertEquals(0, snapshot.graphPoints().size());
 	}
 
+	@Test
+	void totalProfitIncludesKnownPortionsAndReportsIncompleteRecords() {
+		DungeonRunRecord complete = chest(1_000_000L, "M6", 4_000_000L);
+		DungeonRunRecord incomplete = chest(1_500_000L, "M6", 2_000_000L);
+		incomplete.financialsKnown = false;
+
+		OverviewDashboardData.Snapshot snapshot = OverviewDashboardData.build(
+			List.of(), List.of(complete, incomplete), OverviewDashboardData.Metric.PROFIT,
+			OverviewDashboardData.TimeRange.ALL, null, 2_000_000L
+		);
+
+		assertEquals(6_000_000L, snapshot.totalProfit());
+		assertEquals(1, snapshot.incompleteProfitRecords());
+	}
+
 	private static DungeonRunCompletionRecord completion(String session, long timestamp, String floor, long duration) {
 		DungeonRunCompletionRecord record = new DungeonRunCompletionRecord(timestamp, "DUNGEON", floor, "S+", duration, session, "session|" + floor + "|S+|" + duration);
 		record.runTimeSource = DungeonRunCompletionRecord.RUN_TIME_OFFICIAL;
